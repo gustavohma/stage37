@@ -46,6 +46,22 @@
   .cards p { font-size:14.5px; color:var(--texto); margin-top:6px; }
   .aviso { background:#2a2110; border:1px solid #5a4416; color:#ffe2ad; border-radius:10px; padding:11px 14px; font-size:14.5px; }
   h3 { color:var(--branco); font-size:17px; margin:24px 0 6px; }
+  .vteclado { font-size:15px; margin-top:10px; color:var(--branco); }
+  .vteclado:empty { display:none; }
+  .vteclado.ok { color:var(--verde); font-weight:600; }
+  .vteclado.ruim { color:var(--alerta); font-weight:700; }
+  details.v016 h4 small { color:var(--alerta); font-weight:400; }
+  #ofsolta { display:block; border:1px dashed var(--fraco); border-radius:10px; padding:14px; text-align:center; cursor:pointer; margin:8px 0; color:var(--branco); }
+  #ofsolta.sobre { border-color:var(--verde); background:var(--verde2); }
+  .ovl { position:fixed; inset:0; background:rgba(0,0,0,.74); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
+  .ovl[hidden] { display:none; }
+  .cfbox { background:var(--carta); border:2px solid var(--alerta); border-radius:14px; padding:18px 20px; width:min(620px, 100%); max-height:92vh; overflow:auto; }
+  .cfbox h3 { margin:0 0 6px; font-size:19px; color:var(--alerta); }
+  .cfbox a { color:var(--alerta); }
+  .cfitem { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--linha); font-size:14.5px; cursor:pointer; }
+  .cfitem input { width:20px; height:20px; flex:none; margin-top:1px; accent-color:var(--verde); }
+  .cfitem b { color:var(--branco); }
+  .cfbtns { justify-content:flex-end; margin-top:12px; }
   section p { max-width:820px; }
   .passos { max-width:820px; padding-left:22px; }
   .passos li { margin:7px 0; }
@@ -100,7 +116,6 @@
   select, input[type=search] { background:var(--fundo); color:var(--branco); border:1px solid var(--linha); border-radius:8px; padding:6px 8px; }
   #sf2box { margin-top:10px; display:none; }
   #sf2lista { width:100%; margin:8px 0; }
-  .aviso { color:var(--alerta); font-size:13px; }
   /* o SMK-37 desenhado: rodas, visor, botoes giratorios, 16 pads, faders e 37 teclas, na ordem do teclado de verdade */
   .smkrola { overflow-x:auto; padding-bottom:4px; }
   #smk { min-width:860px; background:linear-gradient(#eceeeb, #dcdfdb); border-radius:14px; padding:16px 16px 14px; color:#3b423e; user-select:none; box-shadow:0 10px 30px #000a; }
@@ -165,23 +180,124 @@
   .ctl label { font-size:13px; color:var(--fraco); display:flex; flex-direction:column; gap:2px; }
   #msg { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--carta); border:1px solid var(--verde); color:var(--branco); padding:10px 16px;
     border-radius:10px; display:none; max-width:90vw; z-index:9; }
-  @media (max-width:700px) { .pads { grid-template-columns:repeat(2, 1fr); } }
+  /* ---------------------------------------------------------------- hierarquia das letras
+   * uma escala so para o site todo: olho (etiqueta pequena), titulo da aba, frase de abertura, titulo de secao,
+   * subtitulo, texto e texto de apoio; e respiro entre os blocos */
+  :root { --fraco:#93a69c; }
+  body { font-size:16.5px; line-height:1.6; }
+  main { padding:20px 20px 110px; }
+  main a { color:var(--verde); }
+  #smk { line-height:1.45; }
+  .topo { padding:14px 0; margin-bottom:0; }
+  #abas { gap:6px; }
+  #abas a { padding:8px 14px; font-size:15.5px; }
+  .olho { font:600 12px/1.4 ui-monospace, Consolas, "SF Mono", monospace; letter-spacing:2.5px; text-transform:uppercase; color:var(--verde); margin:52px 0 14px; }
+  h1.titulo, .heroi h1 { font-size:clamp(34px, 5.6vw, 54px); line-height:1.08; letter-spacing:-.5px; font-weight:800; color:var(--branco); margin:0 0 18px; }
+  .lead { font-size:19px; line-height:1.6; color:var(--texto); max-width:700px; margin:0 0 34px; }
+  h2 { font-size:clamp(24px, 3.4vw, 30px); line-height:1.2; letter-spacing:0; text-transform:none; color:var(--branco); font-weight:800; margin:72px 0 10px; }
+  h2 + .sub, h2 + p { font-size:16.5px; color:var(--texto); margin:0 0 24px; max-width:700px; }
+  h3 { font-size:20px; line-height:1.3; margin:34px 0 10px; }
+  h4 { font-size:16.5px; color:var(--branco); margin:24px 0 6px; }
+  h4 small { color:var(--alerta); font-weight:400; }
+  p { margin:10px 0; }
+  .sub { font-size:15px; line-height:1.6; }
+  button { padding:10px 16px; }
+  button.mini { padding:5px 11px; }
+  .grande { font-size:18px !important; padding:14px 26px !important; border-radius:12px !important; }
+  .coluna { max-width:880px; margin:0 auto; }
+  .heroi { padding:20px 0 10px; max-width:860px; }
+  .heroi .lead { font-size:20px; margin-bottom:30px; }
+  .heroi .olho { font-size:12px; margin:40px 0 14px; }
+  .heroi .sub { font-size:15px; }
+  .som button { padding:8px 14px; font-size:15px; }
+  .cards { gap:18px; margin:26px 0 34px; }
+  .cards > div { padding:24px; border:1px solid var(--linha); border-radius:16px; }
+  .cards b { font-size:18px; }
+  .cards p { font-size:15.5px; line-height:1.6; margin-top:8px; }
+  .aviso { background:#2a2110; border:1px solid #5a4416; color:#ffe2ad; border-radius:12px; padding:14px 18px; font-size:15px; line-height:1.6; max-width:none; }
+  .passo { background:var(--carta); border:1px solid var(--linha); border-radius:16px; padding:28px 30px; margin:20px 0; }
+  .passo > h3 { margin:0 0 14px; font-size:22px; display:flex; gap:14px; align-items:center; }
+  .passo > h3 i { font-style:normal; width:36px; height:36px; border-radius:50%; background:var(--verde2); color:var(--verde); display:inline-flex; align-items:center; justify-content:center; font-size:17px; font-weight:800; flex:none; }
+  .passo p, .dobra p, .passo .passos, .dobra .passos, .passo .tab { max-width:none; }
+  .passo p b, .lista b { color:var(--branco); }
+  .passo > :last-child { margin-bottom:0; }
+  .lista { list-style:none; padding:0; margin:6px 0 0; }
+  .lista li { padding:14px 0 14px 28px; position:relative; border-top:1px solid var(--linha); }
+  .lista li:first-child { border-top:0; }
+  .lista li::before { content:""; position:absolute; left:4px; top:25px; width:9px; height:9px; border-radius:50%; background:var(--verde); }
+  .cuidado { background:#33200a; border-left:4px solid var(--alerta); border-radius:10px; padding:16px 20px; color:#ffe9c4; margin:4px 0 22px; }
+  .cuidado b { color:var(--alerta); }
+  details.dobra { background:var(--carta); border:1px solid var(--linha); border-radius:16px; margin:14px 0; }
+  details.dobra > summary { cursor:pointer; padding:20px 30px; font-size:18px; font-weight:700; color:var(--branco); list-style:none; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+  details.dobra > summary::-webkit-details-marker { display:none; }
+  details.dobra > summary::after { content:"+"; color:var(--verde); font-size:26px; font-weight:400; line-height:1; }
+  details.dobra[open] > summary::after { content:"\2212"; }
+  details.dobra > .dentro { padding:0 30px 26px; }
+  details.dobra .sub { font-size:15.5px; }
+  details.dobra h4:first-child { margin-top:0; }
+  .passos li { margin:12px 0; }
+  .tab { font-size:15.5px; max-width:none; }
+  .tab td { padding:13px 14px 13px 0; line-height:1.55; }
+  .tab tr:last-child td { border-bottom:0; }
+  .rotulo { font:600 12px/1.4 ui-monospace, Consolas, "SF Mono", monospace; letter-spacing:2px; text-transform:uppercase; color:var(--fraco); margin:26px 0 10px; }
+  .vteclado { font-size:16.5px; margin-top:14px; }
+  .cfbox { padding:26px 28px; }
+  .cfbox h3 { font-size:22px; margin:0 0 8px; }
+  .cfitem { padding:14px 0; font-size:15.5px; line-height:1.55; gap:12px; }
+  .cfbtns { margin-top:18px; }
+  .imp { gap:16px; }
+  .imp > div { padding:22px; border:1px solid var(--linha); border-radius:16px; }
+  .imp b { font-size:18px; }
+  .cats { gap:10px; margin-bottom:18px; }
+  .catb { padding:14px 16px; }
+  .catb b { font-size:15.5px; }
+  .catb span { font-size:13px; }
+  .cat { font:600 12px/1.4 ui-monospace, Consolas, "SF Mono", monospace; letter-spacing:2px; text-transform:uppercase; color:var(--fraco); margin:24px 0 10px; }
+  .lib { gap:10px; }
+  .item { padding:14px 16px; }
+  .item span { font-size:13.5px; }
+  .ctl { gap:16px 22px; margin-top:22px; }
+  .ctl label { font-size:14px; gap:4px; }
+  #ctlpanel { padding:28px 30px; border-radius:16px; border:1px solid var(--linha); margin-top:20px; }
+  #ctlpanel h3 { margin:0; font-size:22px; }
+  #ctlpanel .it .sub, #corpad .sub { font-size:12.5px; }
+  #ctlpanel .gr { gap:10px 16px; }
+  .modelobox { font-size:15.5px; }
+  input[type=file] { font-size:14px; margin-top:12px; }
+  input[type=file]::file-selector-button { background:var(--fundo); color:var(--branco); border:1px solid var(--linha); border-radius:8px; padding:8px 14px; margin-right:12px; cursor:pointer; }
+  .smkrola { scrollbar-color:var(--linha) transparent; scrollbar-width:thin; }
+  #envio { padding:18px 20px; }
+  #enviotxt { font-size:15.5px; margin-top:10px; }
+  .rodape { margin-top:90px; font-size:13px; line-height:1.6; }
+  @media (max-width:1000px) { .topo { gap:8px 16px; } .som { display:flex; align-items:center; gap:12px; width:100%; text-align:left; } }
+  @media (max-width:700px) {
+    .pads { grid-template-columns:repeat(2, 1fr); }
+    .passo, #ctlpanel { padding:22px 18px; }
+    details.dobra > summary { padding:18px; font-size:17px; }
+    details.dobra > .dentro { padding:0 18px 20px; }
+    .lead, .heroi .lead { font-size:17.5px; }
+    .olho { margin-top:34px; }
+    h2 { margin-top:54px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header class="topo">
     <a class="logo" href="#inicio"><b>STAGE 37</b> <small>v1.0</small></a>
-    <nav id="abas"><a href="#inicio">Início</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#instalar">Instalar</a><a href="#manual">Manual</a><a href="#sobre">Sobre</a></nav>
+    <nav id="abas"><a href="#inicio">Início</a><a href="#instalar">Instalar</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#manual">Manual</a><a href="#sobre">Sobre</a></nav>
     <div class="som"><button class="forte" id="ligar">Conectar teclado</button><div class="status" id="status">Nenhum teclado conectado</div></div>
   </header>
 
   <section data-aba="inicio">
     <div class="heroi">
-      <h1>Seu SMK-37 vira um teclado de palco.</h1>
-      <p>O <b>Stage 37</b> é um firmware gratuito e aberto para os teclados M-VAVE <b>SMK-37 Pro</b>, <b>SMK-37 Elite</b> e <b>MKE-P37</b>. Você escolhe até 8 timbres, um para cada pad, soma dois em layer e ainda usa o teclado como controlador MIDI. Tudo montado aqui no site, do seu jeito.</p>
-      <div class="linha"><a class="botao forte" href="#timbres">Montar o meu Stage 37</a><a class="botao" href="#instalar">Como instalar</a></div>
+      <p class="olho">M-VAVE SMK-37 Pro · SMK-37 Elite · MKE-P37</p>
+      <h1>Seu SMK-37 vira<br>um <b>teclado de palco</b>.</h1>
+      <p class="lead">O Stage 37 é um firmware gratuito e aberto. Oito timbres nos pads, dois somados em layer e um modo controlador MIDI.</p>
+      <div class="linha"><a class="botao forte grande" href="#instalar">Instalar no meu teclado</a><a class="botao grande" href="#timbres">Ouvir os timbres</a></div>
+      <p class="sub" style="margin-top:18px">A primeira instalação precisa do firmware original V016 da M-VAVE. A aba Instalar confere isso para você.</p>
     </div>
+    <p class="olho">O que vem nele</p>
     <div class="cards">
       <div><b>8 timbres nos pads</b><p>Piano, pianos elétricos e DX, órgão com Leslie, strings, pads, solos de synth, flauta, marimba e mais. Aperte o pad e toque.</p></div>
       <div><b>Layer</b><p>Os pads de baixo somam um segundo timbre ao primeiro. Volume, cutoff, reverb e oitava separados para cada camada.</p></div>
@@ -190,15 +306,21 @@
       <div><b>Ouça antes</b><p>O som desta página é o mesmo motor que roda dentro do teclado. Dá para tocar pelo computador ou com o próprio SMK-37 ligado no USB.</p></div>
       <div><b>Aberto e gratuito</b><p>Software livre (GPL-3.0), feito sobre o trabalho de outros projetos abertos. Os créditos estão na aba Sobre.</p></div>
     </div>
-    <p class="aviso">Firmware não oficial, sem ligação com a M-VAVE. Feito para o <b>SMK-37 Pro</b>, o <b>SMK-37 Elite</b> e o <b>MKE-P37</b>. As versões do Elite e do MKE-P37 são novas e ainda estão em teste. Instale por sua conta e sempre com backup: a aba Instalar mostra como. Esta é a versão 1.0: em layer, as combinações mais pesadas (como órgão com piano) ainda podem dar pequenos estalos.</p>
+    <p class="aviso">Firmware não oficial, sem ligação com a M-VAVE. As versões do SMK-37 Elite e do MKE-P37 são novas e ainda estão em teste. Esta é a versão 1.0: em layer, as combinações mais pesadas (como órgão com piano) ainda podem dar pequenos estalos.</p>
   </section>
 
   <div data-aba="timbres controlador">
-  <div class="linha" style="margin:18px 0 0"><label class="modelobox">Meu teclado: <select class="modelo"><option value="pro">SMK-37 Pro</option><option value="elite">SMK-37 Elite</option><option value="mke">MKE-P37</option></select></label><span class="sub modelonota"></span></div>
-  <h2 data-aba="timbres">Seu <span class="nm0">SMK-37</span></h2>
-  <h2 data-aba="controlador">Modo controlador</h2>
-  <p class="sub" data-aba="controlador" style="margin:-4px 0 10px">Aqui você define o que o teclado manda por MIDI quando o botão GLOBE está ligado. O desenho mostra o que cada pad, knob e fader vai mandar; edite no painel logo abaixo. O mapa vai junto no arquivo de instalação.</p>
-  <p class="sub" data-aba="timbres" style="margin:-4px 0 10px">Pads de cima escolhem o timbre, pads de baixo o layer (segundo timbre somado). Use de 1 a 8 pads: pad livre não gasta memória, e o × tira o timbre. Pitch, modulation, knobs e faders funcionam (arraste para cima e para baixo). Toque com o mouse, com as teclas do computador (A W S E D F T G Y H U J K) ou ligue o SMK-37 pelo cabo USB.</p>
+  <div data-aba="timbres">
+    <p class="olho">Timbres</p>
+    <h1 class="titulo">Monte o seu <span class="nm0">SMK-37</span></h1>
+    <p class="lead">Os pads de cima escolhem o timbre. Os de baixo somam um segundo timbre, o layer. Toque aqui mesmo para ouvir.</p>
+  </div>
+  <div data-aba="controlador">
+    <p class="olho">Controlador</p>
+    <h1 class="titulo">Modo controlador</h1>
+    <p class="lead">Defina o que cada pad, knob e fader manda por MIDI quando o botão GLOBE está ligado. O mapa vai junto na instalação.</p>
+  </div>
+  <div class="linha" style="margin:0 0 20px"><label class="modelobox">Meu teclado: <select class="modelo"><option value="pro">SMK-37 Pro</option><option value="elite">SMK-37 Elite</option><option value="mke">MKE-P37</option></select></label><span class="sub modelonota"></span></div>
   <div class="pads" id="pads" style="display:none"></div>
   <div class="smkrola"><div id="smk">
     <div class="cima">
@@ -217,20 +339,39 @@
   <div class="linha sub" data-aba="timbres"><span id="usotxt"></span>
     <label style="display:none">Layer para testar: <select id="camada"></select></label>
   </div>
+  <details class="dobra" data-aba="timbres" style="margin-top:20px">
+    <summary>Como tocar e mexer neste teclado da tela</summary>
+    <div class="dentro"><ul class="lista">
+      <li>Use de 1 a 8 pads. Pad livre não gasta memória, e o <b>×</b> tira o timbre do pad.</li>
+      <li>Pitch, modulation, knobs e faders funcionam: arraste para cima e para baixo.</li>
+      <li>Toque com o mouse, com as teclas do computador (A W S E D F T G Y H U J K) ou ligue o SMK-37 pelo cabo USB.</li>
+    </ul></div>
+  </details>
   <div id="ctlpanel">
-    <div class="linha" style="justify-content:space-between"><b style="color:var(--branco)">Modo controlador: o que cada controle manda por MIDI</b><button class="mini" id="ctlpad">Voltar ao padrão</button></div>
-    <p class="sub">No teclado, o botão GLOBE entra e sai deste modo; o som interno fica mudo e os controles mandam MIDI. As teclas mandam notas no canal 1. Pads: Note manda a nota; CC Momentary manda 127 ao apertar e 0 ao soltar; CC Toggle alterna entre 127 e 0 a cada toque; Program Change manda o número do programa (1 a 128) e, se você preencher, o banco antes dele (MSB e LSB; em branco não manda). A cor é a da luz do pad neste modo. O mapa vai junto quando você envia para o teclado.</p>
-    <div class="linha" style="margin:10px 0 14px">
-      <input type="text" id="mapanome" placeholder="Nome do mapa (ex.: XPS-10)" maxlength="40" style="flex:1; min-width:200px; padding:9px 12px; border-radius:9px; border:1px solid var(--linha); background:var(--fundo); color:var(--branco); font:inherit">
+    <div class="linha" style="justify-content:space-between"><h3>O que cada controle manda</h3><button class="mini" id="ctlpad">Voltar ao padrão</button></div>
+    <p class="sub">No teclado, o botão GLOBE entra e sai deste modo. O som interno fica mudo e as teclas mandam notas no canal 1.</p>
+    <details class="dobra" style="background:var(--fundo)">
+      <summary>Os tipos de pad</summary>
+      <div class="dentro"><ul class="lista">
+        <li><b>Note:</b> manda a nota.</li>
+        <li><b>CC Momentary:</b> manda 127 ao apertar e 0 ao soltar.</li>
+        <li><b>CC Toggle:</b> alterna entre 127 e 0 a cada toque.</li>
+        <li><b>Program Change:</b> manda o número do programa (1 a 128) e, se você preencher, o banco antes dele (MSB e LSB; em branco não manda).</li>
+        <li>A cor é a da luz do pad neste modo.</li>
+      </ul></div>
+    </details>
+    <p class="rotulo">Seus mapas</p>
+    <div class="linha" style="margin:0 0 10px">
+      <input type="text" id="mapanome" placeholder="Nome do mapa (ex.: XPS-10)" maxlength="40" style="flex:1; min-width:200px; padding:10px 14px; border-radius:9px; border:1px solid var(--linha); background:var(--fundo); color:var(--branco); font:inherit">
       <button id="mapasalvar" class="forte">Salvar mapa</button>
       <button id="mapaabrir">Abrir mapa</button>
       <input type="file" id="f_mapa" style="display:none">
     </div>
-    <p class="sub">Salve um mapa para cada teclado, módulo ou programa que você controla e abra quando precisar. O mapa que estiver aqui na hora de instalar é o que vai para o teclado.</p>
-    <div class="sub">Pads (em cima 1 a 8, embaixo 9 a 16)</div><div class="gr pads" id="ctl_p"></div>
-    <div class="sub">Knobs (o knob 5 não manda MIDI)</div><div class="gr" id="ctl_k"></div>
-    <div class="sub">Faders</div><div class="gr" id="ctl_f"></div>
-    <div class="linha" style="margin-top:16px"><button class="forte enviar">Enviar para o teclado</button><span class="sub noteclado"></span></div>
+    <p class="sub">Salve um mapa para cada teclado, módulo ou programa que você controla. O mapa que estiver aqui na hora de instalar é o que vai para o teclado.</p>
+    <p class="rotulo">Pads (em cima 1 a 8, embaixo 9 a 16)</p><div class="gr pads" id="ctl_p"></div>
+    <p class="rotulo">Knobs (o knob 5 não manda MIDI)</p><div class="gr" id="ctl_k"></div>
+    <p class="rotulo">Faders</p><div class="gr" id="ctl_f"></div>
+    <div class="linha" style="margin-top:26px"><button class="forte grande enviar">Enviar para o teclado</button><span class="sub noteclado"></span></div>
   </div>
   <div class="ctl" data-aba="timbres">
     <label>Cutoff 1 <input type="range" id="c_tone" min="0" max="100" value="50"></label>
@@ -248,10 +389,11 @@
 
   <div data-aba="timbres">
   <h2>Biblioteca</h2>
-  <p class="sub">Clique numa categoria para ver os timbres dela. Clique num timbre para tocá-lo nas teclas antes de decidir. "Pôr no pad" coloca o timbre no pad que está marcado em verde.</p>
+  <p class="sub">Clique numa categoria e depois num timbre para tocá-lo nas teclas. “Pôr no pad” coloca o timbre no pad marcado em verde.</p>
   <div id="lib"></div>
 
   <h2>Trazer timbres de fora</h2>
+  <p class="sub">DX7, SoundFont ou uma nota gravada por você.</p>
   <div class="imp">
     <div>
       <b>DX7 (.syx)</b>
@@ -282,7 +424,7 @@
   </div>
 
   <h2>Suas configurações</h2>
-  <p class="sub">Guarde no computador ou no celular o que você montou (os 8 pads, o layer e o mapa do controlador), uma configuração para cada música ou cada tipo de show. Depois é só abrir o arquivo aqui para continuar de onde parou.</p>
+  <p class="sub">Guarde o que você montou (os 8 pads, o layer e o mapa do controlador), uma configuração para cada show. Depois é só abrir o arquivo aqui.</p>
   <div class="linha">
     <input type="text" id="cfgnome" placeholder="Nome (ex.: Culto de domingo)" maxlength="40" style="flex:1; min-width:200px; padding:9px 12px; border-radius:9px; border:1px solid var(--linha); background:var(--carta); color:var(--branco); font:inherit">
     <button id="cfgsalvar">Salvar configuração</button>
@@ -292,53 +434,119 @@
   </div>
 
   <h2>Enviar para o teclado</h2>
-  <p class="sub">Terminou de montar? Ligue o <span class="nm">SMK-37 Pro</span> pelo cabo USB e envie. O site grava o Stage 37 com estes timbres, as cores e o mapa do controlador. Funciona no Chrome ou no Edge, no computador e no Android; leva alguns minutos e o teclado reinicia sozinho.</p>
-  <div class="linha"><button class="forte enviar">Enviar para o teclado</button><a href="#instalar" class="sub">Outras formas de instalar e o que fazer se der errado</a></div>
-  <p class="sub noteclado"></p>
+  <p class="sub">Ligue o <span class="nm">SMK-37 Pro</span> pelo cabo USB e envie. O site grava o Stage 37 com estes timbres, as cores e o mapa do controlador.</p>
+  <div class="passo">
+    <div class="cuidado"><b>Durante a gravação, não mexa no cabo e não desligue o seu <span class="nm0">SMK-37</span>.</b> Leva alguns minutos e o teclado reinicia sozinho.</div>
+    <div class="linha"><button class="forte grande enviar">Enviar para o teclado</button></div>
+    <p class="sub noteclado"></p>
+    <p class="sub">Primeira vez? Comece pela aba <a href="#instalar">Instalar</a>: o teclado precisa estar com o firmware original V016 da M-VAVE.</p>
+  </div>
 
   </div>
 
-  <section data-aba="instalar">
-    <h2>Instalar no teclado</h2>
-    <p class="aviso"><b>Antes de tudo:</b> o Stage 37 é um firmware não oficial e você instala por sua conta. Faça o backup do seu teclado antes. Com o backup guardado, dá para voltar ao que era.</p>
-    <div class="linha" style="margin:10px 0"><label class="modelobox">Meu teclado: <select class="modelo"><option value="pro">SMK-37 Pro</option><option value="elite">SMK-37 Elite</option><option value="mke">MKE-P37</option></select></label><span class="sub">Cada modelo recebe o seu arquivo. Se o teclado ligado for outro, o site avisa e troca sozinho na hora de enviar.</span></div>
-    <p class="sub">Testado em aparelho de verdade: <b>SMK-37 Pro</b>. As versões do <b>SMK-37 Elite</b> e do <b>MKE-P37</b> são novas e ainda estão em teste: com elas, o backup pelo M-Flasher (opção B) é ainda mais importante.</p>
-    <h3>Opção A: direto por aqui, pelo cabo USB</h3>
-    <p class="sub">Funciona no <b>Chrome</b> ou <b>Edge</b>, no computador e no <b>celular Android</b> (com um adaptador USB-OTG, se precisar). <b>No iPhone e no iPad não funciona</b>: o navegador deles não deixa falar com o teclado. O site grava o Stage 37 com os 8 pads, as cores e o mapa do controlador que você montou nas abas Timbres e Controlador.</p>
-    <ol class="passos">
-      <li>Ligue o <span class="nm">SMK-37 Pro</span> pelo cabo USB e feche outros programas que usem o teclado.</li>
-      <li>Clique em <b>Instalar no teclado</b>. O navegador pede permissão para usar MIDI: permita.</li>
-      <li>Espere a barra chegar ao fim, sem mexer no cabo e sem sair desta página. Leva alguns minutos.</li>
-    </ol>
-    <div class="linha"><button id="instalar" class="forte">Instalar no teclado</button><progress id="instbar" max="100" value="0" style="flex:1; min-width:180px; height:14px"></progress></div>
-    <p id="inststatus" class="sub" aria-live="polite">Pronto para instalar.</p>
-    <p class="sub">Por este caminho não há backup do firmware que está no teclado. Se a gravação parar no meio, o teclado fica esperando em modo de atualização: ligue o cabo de novo e clique outra vez em Instalar, que ela continua de onde parou.</p>
-    <h3>Opção B: pelo M-Flasher, no computador</h3>
-    <p class="sub">É o caminho mais seguro, porque faz backup antes. O M-Flasher é um programa gratuito que grava firmware no SMK-37 pelo cabo USB e fala direto com o chip, então funciona mesmo se algo der errado.</p>
-    <div class="linha">
-      <button id="baixarfw">Baixar o firmware com os seus timbres (.fwsc)</button>
-      <button id="baixar">Só o banco (.plb)</button>
+  <section data-aba="instalar" class="coluna">
+    <p class="olho">Stage 37 · SMK-37 Pro · SMK-37 Elite · MKE-P37</p>
+    <h1 class="titulo">Instalar no teclado</h1>
+    <p class="lead">São três passos. O site confere o seu teclado e manda o arquivo certo para ele.</p>
+
+    <div class="passo">
+      <h3><i>1</i>Confira o firmware do teclado</h3>
+      <p>O Stage 37 só instala em teclado com o firmware original <b>V016</b> da M-VAVE. Com uma versão mais antiga (V013, V015) a instalação trava no meio.</p>
+      <p>Ligue o teclado no USB e confira:</p>
+      <div class="linha" style="margin-top:14px"><button class="verteclado">Ver a versão do meu teclado</button></div>
+      <p class="vteclado" aria-live="polite"></p>
     </div>
-    <ol class="passos">
-      <li>Baixe o arquivo <b>.fwsc</b> no botão acima.</li>
-      <li>Ligue o <span class="nm">SMK-37 Pro</span> no computador pelo USB e abra o <b>M-Flasher</b>.</li>
-      <li>Clique em <b>DOWNLOAD MODE</b>. O teclado reinicia no modo de gravação; nada é gravado ainda.</li>
-      <li>Clique em <b>BACKUP FULL FLASH</b> e espere terminar. Guarde esse backup: é ele que traz o seu teclado de volta.</li>
-      <li class="sosmk"><b>Recomendado:</b> instale o <b>m-bootloader</b> em <b>FLASH BOOTLOADER</b>. Com ele, se um firmware não ligar, basta segurar <b>SEQ REC</b> ao ligar o teclado para voltar ao modo de gravação.</li>
-      <li>Clique em <b>FLASH FIRMWARE</b>, escolha o arquivo <b>.fwsc</b> e depois em <b>REVIEW &amp; FLASH</b>. Não mexa no cabo até terminar.</li>
-    </ol>
-    <h3>Trocar de timbres depois</h3>
-    <p class="sub">É o mesmo caminho: monte outra combinação na aba Timbres e instale de novo por cima, pela opção A ou B. Use <b>Salvar configuração</b> na aba Timbres para guardar cada montagem (uma para cada show, por exemplo) e abrir de novo quando quiser.</p>
-    <h3>Voltar ao firmware original</h3>
-    <p class="sub">No M-Flasher, use <b>RESTORE FULL FLASH</b> com o backup que você fez, ou grave em FLASH FIRMWARE o arquivo oficial da M-VAVE para o <span class="nm">SMK-37 Pro</span>.</p>
-    <h3>Se algo der errado</h3>
-    <p class="sub">Se o visor mostrar <b>SEM TIMBRES: INSTALE PELO SITE</b>, o firmware ligou mas não achou os timbres: baixe o arquivo de novo e grave outra vez. Se o teclado não ligar, entre no modo de gravação (com o m-bootloader, segure SEQ REC ao ligar) e restaure o backup.</p>
+    <details class="dobra v016" id="v016">
+      <summary>Não está no V016? Veja como colocar</summary>
+      <div class="dentro">
+        <h4>Jeito 1: pelo programa da M-VAVE (M-UPGRADE)</h4>
+        <p class="sub">É o caminho oficial, no computador. Na <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">página de downloads da M-VAVE</a>, baixe o programa <b>M-UPGRADE</b> e o arquivo de firmware <b>V016</b> do seu modelo (em Firmware PC). Abra o M-UPGRADE com o teclado ligado no USB, escolha o arquivo e atualize.</p>
+        <h4>Jeito 2: por aqui, pelo navegador <small>(novo, em teste)</small></h4>
+        <ol class="passos">
+          <li>Baixe o arquivo oficial V016 do seu teclado, direto da M-VAVE: <a href="https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/SMK-37Pro/SMK-37%20Pro_016.fwsc" rel="noopener">SMK-37 Pro</a> · <a href="https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/SMK-37Elite/SMK-37%20Elite_016.fwsc" rel="noopener">SMK-37 Elite</a> · MKE-P37: <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">página de downloads da M-VAVE</a>.</li>
+          <li>Escolha aqui o arquivo que você baixou, sem mexer nele:
+            <label id="ofsolta"><input type="file" id="ofarq" accept=".fwsc" hidden><span id="ofnome">Clique para escolher o arquivo .fwsc, ou solte ele aqui</span></label></li>
+          <li>Ligue o teclado no USB, feche outros programas que usem o teclado e clique em <b>Instalar o V016</b>.</li>
+        </ol>
+        <div class="linha" style="margin-top:16px"><button id="ofinst" disabled>Instalar o V016 no teclado</button><progress id="ofbar" max="100" value="0" style="flex:1; min-width:180px; height:14px"></progress></div>
+        <p id="ofstatus" class="sub" aria-live="polite">Escolha o arquivo V016 no passo 2.</p>
+        <p class="sub">O arquivo é da M-VAVE e vem do site dela. Esta página não guarda nem distribui esse arquivo: só confere se é o V016 certo e envia ao teclado. Este jeito é para o teclado que está com um firmware antigo da M-VAVE.</p>
+      </div>
+    </details>
+
+    <div class="passo">
+      <h3><i>2</i>Prepare o computador</h3>
+      <ul class="lista">
+        <li><b>Use o Google Chrome</b>, no computador ou no celular Android. No iPhone e no iPad não funciona.</li>
+        <li>Quando o Chrome perguntar se o site pode usar os <b>dispositivos MIDI</b>, clique em <b>Permitir</b>. Sem isso o site não fala com o teclado.</li>
+        <li>Ligue o teclado com um <b>cabo USB de dados</b> e feche outros programas que usem o teclado.</li>
+      </ul>
+    </div>
+
+    <div class="passo">
+      <h3><i>3</i>Instale</h3>
+      <div class="cuidado"><b>Durante a gravação, não mexa no cabo e não desligue o seu <span class="nm0">SMK-37</span>.</b> Deixe esta aba aberta até aparecer “Pronto”. Leva alguns minutos.</div>
+      <div class="linha"><label class="modelobox">Meu teclado: <select class="modelo"><option value="pro">SMK-37 Pro</option><option value="elite">SMK-37 Elite</option><option value="mke">MKE-P37</option></select></label><span class="sub">Se o teclado ligado for outro modelo, o site troca sozinho.</span></div>
+      <div class="linha" style="margin-top:22px"><button id="instalar" class="forte grande">Instalar no teclado</button><progress id="instbar" max="100" value="0" style="flex:1; min-width:180px; height:14px"></progress></div>
+      <p id="inststatus" aria-live="polite" style="color:var(--branco); margin-top:14px">Pronto para instalar.</p>
+      <p class="sub">O teclado recebe 8 timbres prontos nos pads. Depois você troca quantas vezes quiser, na aba Timbres.</p>
+    </div>
+
+    <p class="olho">Mais sobre a instalação</p>
+    <details class="dobra">
+      <summary>Se algo der errado</summary>
+      <div class="dentro">
+        <h4>Parou logo no começo, em “Entrando no modo de atualização”</h4>
+        <p class="sub">O motivo mais comum é o teclado não estar no V016: clique em <b>Ver a versão do meu teclado</b>, no passo 1. Se estiver com V013 ou V015, desligue e ligue o teclado, coloque o V016 e instale de novo.</p>
+        <h4>O navegador inteiro congelou nesse mesmo ponto</h4>
+        <p class="sub">Acontece em alguns computadores com Windows quando o firmware da M-VAVE reinicia para o modo de atualização. Feche o navegador pelo Gerenciador de Tarefas, abra o site de novo e clique em Instalar outra vez: o teclado fica esperando e a instalação segue. A página de ajuda do genkigenki indica, para evitar isso no Chrome, abrir <b>chrome://flags/#use-winrt-midi-api</b>, pôr em <b>Enabled</b> e reiniciar o navegador.</p>
+        <h4>Parou no meio da gravação</h4>
+        <p class="sub">Cabo, energia ou aba fechada. Ligue o cabo de novo e clique em Instalar outra vez: ela continua de onde parou.</p>
+        <h4>O visor mostra SEM TIMBRES: INSTALE PELO SITE</h4>
+        <p class="sub">O firmware ligou mas não achou os timbres: instale de novo.</p>
+        <h4>O teclado não liga</h4>
+        <p class="sub">Entre no modo de gravação (com o m-bootloader, segure SEQ REC ao ligar) e restaure o backup pelo M-Flasher.</p>
+      </div>
+    </details>
+    <details class="dobra">
+      <summary>Instalar com backup, pelo M-Flasher</summary>
+      <div class="dentro">
+        <p class="sub">É o caminho mais seguro, porque faz backup antes. O M-Flasher é um programa gratuito que grava firmware no SMK-37 pelo cabo USB e fala direto com o chip, então funciona mesmo se algo der errado.</p>
+        <div class="linha" style="margin:16px 0">
+          <button id="baixarfw">Baixar o firmware com os seus timbres (.fwsc)</button>
+          <button id="baixar">Só o banco (.plb)</button>
+        </div>
+        <ol class="passos">
+          <li>Baixe o arquivo <b>.fwsc</b> no botão acima.</li>
+          <li>Ligue o <span class="nm">SMK-37 Pro</span> no computador pelo USB e abra o <b>M-Flasher</b>.</li>
+          <li>Clique em <b>DOWNLOAD MODE</b>. O teclado reinicia no modo de gravação; nada é gravado ainda.</li>
+          <li>Clique em <b>BACKUP FULL FLASH</b> e espere terminar. Guarde esse backup: é ele que traz o seu teclado de volta.</li>
+          <li class="sosmk"><b>Recomendado:</b> instale o <b>m-bootloader</b> em <b>FLASH BOOTLOADER</b>. Com ele, se um firmware não ligar, basta segurar <b>SEQ REC</b> ao ligar o teclado para voltar ao modo de gravação.</li>
+          <li>Clique em <b>FLASH FIRMWARE</b>, escolha o arquivo <b>.fwsc</b> e depois em <b>REVIEW &amp; FLASH</b>. Não mexa no cabo até terminar.</li>
+        </ol>
+      </div>
+    </details>
+    <details class="dobra">
+      <summary>Trocar de timbres depois</summary>
+      <div class="dentro">
+        <p class="sub">Monte outra combinação na aba Timbres e clique em <b>Enviar para o teclado</b>: o site instala de novo por cima. Use <b>Salvar configuração</b> para guardar cada montagem (uma para cada show, por exemplo) e abrir quando quiser.</p>
+      </div>
+    </details>
+    <details class="dobra">
+      <summary>Voltar ao firmware original</summary>
+      <div class="dentro">
+        <p class="sub">No M-Flasher, use <b>RESTORE FULL FLASH</b> com o backup que você fez, ou grave em FLASH FIRMWARE o arquivo oficial da M-VAVE para o <span class="nm">SMK-37 Pro</span>.</p>
+      </div>
+    </details>
+    <p class="sub" style="margin-top:30px">O Stage 37 é um firmware não oficial, sem ligação com a M-VAVE, e você instala por sua conta. Pelo navegador não há backup do firmware que está no teclado; quem quer backup usa o M-Flasher. Testado em aparelho de verdade no SMK-37 Pro. As versões do SMK-37 Elite e do MKE-P37 são novas e ainda estão em teste.</p>
   </section>
 
-  <section data-aba="manual">
-    <h2>Manual rápido</h2>
+  <section data-aba="manual" class="coluna">
+    <p class="olho">Manual</p>
+    <h1 class="titulo">Manual rápido</h1>
+    <p class="lead">O que cada pad, knob, fader e botão faz no Stage 37.</p>
     <div class="sosmk">
-    <h3>Pads</h3>
+    <div class="passo"><h3>Pads</h3>
     <table class="tab">
       <tr><td>Pads de cima (1 a 8)</td><td>Escolhem o timbre.</td></tr>
       <tr><td>Pads de baixo</td><td>Ligam o layer: somam aquele timbre ao principal. Apertar de novo desliga.</td></tr>
@@ -346,7 +554,8 @@
       <tr><td>Segurar as duas setas por 3 segundos</td><td>Apaga o que foi salvo no timbre atual e ele volta ao padrão de fábrica.</td></tr>
     </table>
     <p class="sub">Sem salvar, cada timbre volta ao padrão de fábrica toda vez que você troca de timbre. Ao desligar e ligar, o teclado volta como estava.</p>
-    <h3>Knobs</h3>
+    </div>
+    <div class="passo"><h3>Knobs</h3>
     <table class="tab">
       <tr><td>Knob 1</td><td>Cutoff (brilho) do timbre principal.</td></tr>
       <tr><td>Knob 2</td><td>Cutoff do layer.</td></tr>
@@ -358,14 +567,16 @@
       <tr><td>Knob 8</td><td>Volume master.</td></tr>
     </table>
     <p class="sub">A tela mostra os knobs 1 a 4. O botão <b>KNOB BANK</b> troca para os knobs 5 a 8, e de volta. Mexer em um knob que não está na tela mostra o valor dele na faixa de cima.</p>
-    <h3>Faders</h3>
+    </div>
+    <div class="passo"><h3>Faders</h3>
     <table class="tab">
       <tr><td>Fader 1</td><td>Volume do timbre principal.</td></tr>
       <tr><td>Fader 2</td><td>Volume do layer.</td></tr>
       <tr><td>Fader 3</td><td>Reverb do timbre principal.</td></tr>
       <tr><td>Fader 4</td><td>Reverb do layer.</td></tr>
     </table>
-    <h3>Botões</h3>
+    </div>
+    <div class="passo"><h3>Botões</h3>
     <table class="tab">
       <tr><td>Setas &lt; e &gt;</td><td>Com layer ligado, escolhem qual camada o knob 4 (efeito) e os botões de oitava ajustam.</td></tr>
       <tr><td>OCTAVE − e +</td><td>Oitava só da camada escolhida pelas setas (de −2 a +2); o botão fica aceso enquanto a oitava estiver alterada. Todo timbre vem na oitava normal: para um timbre abrir sempre em outra oitava, ajuste e segure o pad dele por 3 segundos. No modo controlador, a oitava das teclas.</td></tr>
@@ -376,32 +587,38 @@
       <tr><td>Roda de modulação</td><td>Vibrato. Nos pads e strings, também abre o filtro.</td></tr>
     </table>
     </div>
-    <h3>Layer: o que esperar</h3>
+    </div>
+    <div class="passo"><h3>Layer: o que esperar</h3>
     <p class="sub">O layer soma dois timbres, e isso dobra o trabalho do processador do teclado. Piano com strings, pads ou flauta toca bem. O <b>órgão com Leslie</b> é o timbre mais pesado: sozinho vai tranquilo, mas somado a piano ou DX, com acordes cheios ou pedal, pode dar pequenos estalos. Nesses casos, toque menos notas ao mesmo tempo ou use o órgão sozinho.</p>
-    <h3>Modo controlador</h3>
+    </div>
+    <div class="passo"><h3>Modo controlador</h3>
     <p class="sub">O som interno fica mudo e o teclado manda MIDI por USB. As teclas mandam notas no canal 1. Cada pad pode mandar nota, CC enquanto aperta, CC liga/desliga ou Program Change (com banco MSB e LSB, se você quiser), e tem a sua cor. Knobs e faders mandam o CC que você escolher na aba Controlador.</p>
+    </div>
   </section>
 
-  <section data-aba="sobre">
-    <h2>Sobre</h2>
-    <p>O Stage 37 foi criado por <b>William Teclado</b> (@williamteclado), músico e criador de conteúdo sobre teclados, para ter no SMK-37 os timbres que um tecladista usa no palco: piano, pianos elétricos, órgão, strings e pads, com layer e um modo controlador de verdade.</p>
+  <section data-aba="sobre" class="coluna">
+    <p class="olho">Sobre</p>
+    <h1 class="titulo">Sobre o Stage 37</h1>
+    <p class="lead">Criado por <b>William Teclado</b> (@williamteclado), músico e criador de conteúdo sobre teclados, para ter no SMK-37 os timbres que um tecladista usa no palco.</p>
     <p class="sub">Achou um problema ou tem uma ideia? Fale com o William pelos canais @williamteclado ou abra um relato no <a href="https://github.com/williamteclado/stage37/issues" target="_blank" rel="noopener">GitHub do projeto</a>.</p>
-    <h3>Versão 1.0</h3>
+    <h2>Versão 1.0</h2>
     <p class="sub">Primeira versão pública. Traz 8 timbres nos pads com layer, ajustes salvos por timbre, reverb com tamanho de sala, transpose, oitava por camada, modo controlador com Program Change e cores nos pads, e este site para montar os timbres e instalar o firmware.</p>
     <p class="sub"><b>Limitação conhecida:</b> o processador do SMK-37 é pequeno. Um timbre por vez toca sem problemas; em layer, as combinações mais pesadas (principalmente <b>órgão com Leslie somado a piano ou DX</b>, com muitas notas ou pedal) podem dar pequenos estalos. Estamos trabalhando para resolver isso nas próximas versões.</p>
     <p class="sub">Ainda não tem: MIDI por Bluetooth, edição do synth no próprio teclado e vários mapas de controlador no teclado. Ficam para as próximas versões.</p>
-    <h3>De quem é cada parte</h3>
-    <table class="tab">
+    <h2>De quem é cada parte</h2>
+    <p class="sub">O Stage 37 existe graças ao trabalho de outros projetos abertos.</p>
+    <div class="passo"><table class="tab">
       <tr><td>Órgão e Leslie</td><td>OrganVave, de Guilherme Ruppert, com o gerador de rodas e a caixa rotativa do setBfree (Fredrik Kilander, Robin Gareus, Will Panther e outros).</td></tr>
       <tr><td>Piano elétrico</td><td>Frodhes, de Leonardo Mirabal.</td></tr>
       <tr><td>Sintetizador e seus timbres</td><td>FMini-1, de Guilherme Ruppert.</td></tr>
       <tr><td>Funções de base do sintetizador</td><td>Felucca-Engines, de Leo Kuroshita (Hügelton Instruments).</td></tr>
       <tr><td>Plataforma do teclado</td><td>fm1-base e felucca-bsp.</td></tr>
+      <tr><td>Conferência do V016 e instalação pelo navegador</td><td>Protocolo de atualização da fm1-base; leitura do arquivo oficial adaptada do Felucca / SLOOP, de Leo Kuroshita, e a regra do V016 vem da página SMK37 do genkigenki.</td></tr>
       <tr><td>Piano acústico (gravações)</td><td>Salamander Grand Piano, de Alexander Holm.</td></tr>
       <tr><td>Timbres gravados de strings</td><td>GeneralUser GS, de S. Christian Collins.</td></tr>
       <tr><td>Reverb</td><td>Reverb do Clouds, de Émilie Gillet (Mutable Instruments), na versão Oliverb do Parasites, de Matthias Puech.</td></tr>
       <tr><td>Motor, camadas, efeitos, telas, modo controlador e este site</td><td>William Teclado.</td></tr>
-    </table>
+    </table></div>
     <p class="sub">O Stage 37 é software livre sob a licença GPL-3.0: pode usar, estudar, mudar e repassar, desde que o código-fonte acompanhe, sob a mesma licença. <a href="CREDITOS.md">Créditos completos</a> · <a href="LICENSE.txt">Licença</a> · <a href="https://github.com/williamteclado/stage37" target="_blank" rel="noopener">Código-fonte no GitHub</a></p>
     <p class="sub">M-VAVE e SMK-37 são marcas dos seus donos. Este projeto não tem ligação com a M-VAVE.</p>
   </section>
@@ -409,15 +626,25 @@
 <p class="rodape">Stage 37 é um firmware não oficial, sem ligação com a M-VAVE, e é software livre (GPL-3.0). O órgão vem do OrganVave e o sintetizador do FMini-1, de Guilherme Ruppert; o piano elétrico vem do Frodhes, de Leonardo Mirabal. <a href="#sobre">Créditos</a> · <a href="LICENSE.txt">Licença</a></p>
 </main>
 <div id="envio"><div><b>Enviando para o teclado</b><button id="enviofecha" class="mini">Fechar</button></div><progress id="enviobar" max="100" value="0"></progress><div id="enviotxt" aria-live="polite"></div></div>
+<div id="cfm" class="ovl" hidden>
+  <div class="cfbox" role="alertdialog" aria-modal="true" aria-labelledby="cftit" aria-describedby="cfq">
+    <h3 id="cftit"></h3>
+    <p id="cfq" class="sub"></p>
+    <div id="cfitens"></div>
+    <p class="sub" id="cfajuda">Não tem o V016? Cancele e veja <a href="#instalar" class="irv016">como colocar o V016</a> antes.</p>
+    <div class="linha cfbtns"><button id="cfno">Cancelar</button><button id="cfyes" class="forte" disabled>Instalar</button></div>
+  </div>
+</div>
 <div id="msg"></div>
-<script src="piano.js?v=1284"></script>
-<script src="piano_leve.js?v=1284"></script>
-<script src="motor_wasm.js?v=1284"></script>
-<script src="extras.js?v=1284"></script>
-<script src="fmini.js?v=1284"></script>
-<script src="banco.js?v=1284"></script>
-<script src="fwpkg.js?v=1284"></script>
-<script src="motor.js?v=1284"></script>
-<script src="app.js?v=1284"></script>
+<script src="piano.js?v=1287"></script>
+<script src="piano_leve.js?v=1287"></script>
+<script src="motor_wasm.js?v=1287"></script>
+<script src="extras.js?v=1287"></script>
+<script src="fmini.js?v=1287"></script>
+<script src="banco.js?v=1287"></script>
+<script src="fwpkg.js?v=1287"></script>
+<script src="oficial.js?v=1287"></script>
+<script src="motor.js?v=1287"></script>
+<script src="app.js?v=1287"></script>
 </body>
 </html>

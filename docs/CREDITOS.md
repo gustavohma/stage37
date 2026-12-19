@@ -12,6 +12,7 @@ código-fonte completo, sob a mesma licença.
 | Funções de base do sintetizador (seno, saturação, ruído) | Felucca-Engines, de Leo Kuroshita (Hügelton Instruments) | MIT |
 | Ambiência e shimmer: `app/dsp/ambi.c` | Reverb do Clouds, de Émilie Gillet (Mutable Instruments), na versão Oliverb do Parasites, de Matthias Puech; portado para C | MIT |
 | Plataforma do teclado: `base/` | fm1-base e felucca-bsp | MPL-2.0 |
+| Leitura do arquivo oficial V016 da M-VAVE no site (`oficial.js`) | Adaptada de `fm1pkg.js`, do Felucca / SLOOP, de Leo Kuroshita (Hügelton Instruments), como publicada na página SMK37 do genkigenki. O arquivo da M-VAVE não faz parte do Stage 37: a pessoa baixa do site da M-VAVE | GPL-3.0-only |
 | Piano acústico (gravações) | Salamander Grand Piano, de Alexander Holm | CC BY 3.0 |
 | Timbres gravados (`extras.js`): ENSEMBLE, STRINGS GRAV e STRINGS SLOW | Convertidos do GeneralUser GS v2.0.1, de S. Christian Collins | Licença do GeneralUser GS v2.0: uso livre, inclusive em programas, e pode ser modificado. O autor avisa que parte das amostras veio de outros bancos gratuitos e que não consegue garantir a origem de todas |
 | Arquivos de partida do chip que vão dentro de cada pacote (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`) | JieLi AC79 SDK, Copyright (c) JIELI (Zhuhai Jieli Technology Co., Ltd.) | Apache-2.0 |
