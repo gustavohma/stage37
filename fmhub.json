@@ -1,11 +1,12 @@
 {
-  "what": "A stage keyboard for the SMK-37 Pro: eight sounds on the top pads (piano, DX piano, electric piano, organ with Leslie, strings, pads, synth leads), a second sound layered from the bottom pads, and a MIDI controller mode. Pick the sounds and install from its own page, in Portuguese.",
+  "what": "A stage keyboard for the SMK-37 Pro and Elite: eight sounds on the top pads (pianos, organ with Leslie, synth bass, pads, leads), a second sound layered from the bottom pads, a controller mode with Bluetooth MIDI, and backing tracks from a USB flash drive. Pick the sounds and install from its page.",
   "author": "William Teclado",
   "kinds": [
     "synth"
   ],
   "devices": [
-    "m-vave-smk-37-pro"
+    "m-vave-smk-37-pro",
+    "m-vave-smk-37-elite"
   ],
   "play": "https://williamteclado.github.io/stage37/#timbres",
   "editor": "https://williamteclado.github.io/stage37/#timbres",
