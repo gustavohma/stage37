@@ -9,7 +9,7 @@
   const MODELOS = {
     pro: { nome: 'SMK-37 Pro', curto: 'SMK-37', prod: 'SMK-37 Pro_490101', dir: '', board: 'smk37', max: B.BANK_MAX },
     elite: { nome: 'SMK-37 Elite', curto: 'SMK-37', prod: 'SMK-37 Elite_490101', dir: 'elite/', board: 'smk37', max: B.BANK_MAX },
-    mke: { nome: 'MKE-P37', curto: 'MKE-P37', prod: 'MKE-P37_490101', dir: 'mke/', board: 'smk37', max: B.BANK_MAX },
+    mke: { nome: 'MKE-P37', curto: 'MKE-P37', prod: 'MKE-P37_490101', dir: 'mke/', board: 'smk37', max: B.BANK_MAX_MKE },
   };
   let modelo = 'pro';
   try { const m = localStorage.getItem('stage37.modelo'); if (MODELOS[m]) modelo = m; } catch (e) { /* sem memoria: fica o Pro */ }
@@ -530,7 +530,7 @@
   $('c_les').onchange = (e) => M.send('leslie', +e.target.value);
   /* o pacote de instalacao: a variante do firmware que os timbres pedem (com ou sem a peca do Rhodes e a do orgao)
    * e o banco colado depois dela; fwpkg.js monta no mesmo formato da fm1-base */
-  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1300'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
+  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1110'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
   const variante = () => { const r = pads.some((t) => t && t.type === B.T.RHODES), o = pads.some((t) => t && t.type === B.T.ORGAN); return r && o ? 'completo' : r ? 'sem-orgao' : o ? 'sem-rhodes' : 'basico'; };
   async function pacote() {
     const v = variante();
@@ -641,6 +641,8 @@
     ['Sei que o firmware do teclado será trocado.', 'O que ele guardou (ajustes, sons gravados nele) é substituído, e por este caminho não há backup. Quem quer backup usa a opção B, com o M-Flasher.'],
     ['Não vou mexer no cabo USB nem desligar o teclado', 'até aparecer “Pronto”, e vou deixar esta aba aberta e o computador acordado. Se parar no meio, ligo o cabo de novo e clico em Instalar outra vez: ela continua.'],
   ];
+  /* o titulo da caixinha flutuante: Enviando enquanto grava; no fim, Pronto, Instalado, Nada foi enviado ou A instalacao parou */
+  const titulo = (t) => { const b = $('envio').querySelector('b'); if (b) b.textContent = t; };
   /* a barra e o texto de uma instalacao, na aba e na caixinha flutuante */
   const mostra = (idTxt, idBarra) => ({
     st: (t) => { $(idTxt).textContent = t; $('enviotxt').textContent = t; $('envio').classList.add('on'); },
@@ -656,12 +658,13 @@
   async function instalar() {
     const { st, barra } = mostra('inststatus', 'instbar');
     if (ocupado) return;
-    if (!pads.some(Boolean)) { st('Ponha pelo menos um timbre em um pad, na aba Timbres.'); return; }
-    if (B.sizeOf(pads) > bmax()) { st('Não cabe no teclado: tire ou diminua um timbre na aba Timbres.'); return; }
+    titulo('Enviando para o teclado');
+    if (!pads.some(Boolean)) { st('Ponha pelo menos um timbre em um pad, na aba Timbres.'); titulo('Nada foi enviado'); return; }
+    if (B.sizeOf(pads) > bmax()) { st('Não cabe no teclado: tire ou diminua um timbre na aba Timbres.'); titulo('Nada foi enviado'); return; }
     const midi = await acessoMidi(st);
-    if (!midi) return;
+    if (!midi) { titulo('Nada foi enviado'); return; }
     ocupado = true; trava(true); barra(0);
-    const sai = (t) => { if (t) st(t); gravando = false; ocupado = false; trava(false); };
+    const sai = (t) => { if (t) { st(t); titulo('Nada foi enviado'); } gravando = false; ocupado = false; trava(false); };
     try {
       const up = await novoUp(midi);
       st('Procurando o teclado…');
@@ -701,10 +704,10 @@
         if (situacao(ota.id).tipo !== 'ota-nosso') { sai(SIT['ota-mvave'](situacao(ota.id))[1] + ' Nada foi enviado.'); return; }
         ok = await up.resume(img, step, PROD);
       } else await up.install(img, PROD, step);
-      if (ok) { barra(100); st('Pronto! O teclado reiniciou com o Stage 37.'); enviou(); } else st(ERRO.stopped);
+      if (ok) { barra(100); st('Pronto! O teclado reiniciou com o Stage 37.'); titulo('Pronto'); enviou(); } else { st(ERRO.stopped); titulo('A instalação parou'); }
     } catch (e) {
-      if (e && e.code === 'mismatch') { barra(100); st('Instalado. O teclado respondeu como ' + e.detail + '.'); enviou(); }
-      else st((e && ERRO[e.code]) || ('Não deu certo: ' + (e && e.message)));
+      if (e && e.code === 'mismatch') { barra(100); st('Instalado. O teclado respondeu como ' + e.detail + '.'); titulo('Instalado'); enviou(); }
+      else { st((e && ERRO[e.code]) || ('Não deu certo: ' + (e && e.message))); titulo('A instalação parou'); }
     }
     sai();
   }
@@ -736,10 +739,11 @@
   async function instalarOficial() {
     const { st, barra } = mostra('ofstatus', 'ofbar'), k = ofPkg;
     if (ocupado || !k) return;
+    titulo('Enviando para o teclado');
     const midi = await acessoMidi(st);
-    if (!midi) return;
+    if (!midi) { titulo('Nada foi enviado'); return; }
     ocupado = true; trava(true); barra(0);
-    const sai = (t) => { if (t) st(t); gravando = false; ocupado = false; trava(false); };
+    const sai = (t) => { if (t) { st(t); titulo('Nada foi enviado'); } gravando = false; ocupado = false; trava(false); };
     try {
       const up = await novoUp(midi);
       st('Procurando o teclado…');
@@ -762,12 +766,12 @@
       const ota = await up.find((id) => /^ota-/i.test(id.model));      /* parado em modo de atualizacao: o V016 termina */
       let ok = true;
       if (ota) { ota.link.close(); ok = await up.resume(k.image, step, k.product); } else await up.install(k.image, k.product, step);
-      if (ok) { barra(100); st('Pronto! O teclado está com o firmware V016 da M-VAVE. Agora é só instalar o Stage 37, logo abaixo.'); document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = ''; }); }
-      else st('O teclado parou de responder. Ligue o cabo de novo e clique em Instalar o V016 outra vez.');
+      if (ok) { barra(100); st('Pronto! O teclado está com o firmware V016 da M-VAVE. Agora é só instalar o Stage 37, logo abaixo.'); titulo('Pronto'); document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = ''; }); }
+      else { st('O teclado parou de responder. Ligue o cabo de novo e clique em Instalar o V016 outra vez.'); titulo('A instalação parou'); }
     } catch (e) {
-      if (e && e.code === 'mismatch') { barra(100); st('Gravado, mas o teclado respondeu como ' + e.detail + '. Desligue e ligue o teclado e confira em “Ver a versão do meu teclado”.'); }
-      else if (e && e.code === 'stopped') st('O firmware do teclado não aceitou o arquivo e nada foi gravado. Desligue e ligue o teclado e tente de novo; se repetir, use o programa M-UPGRADE da M-VAVE (jeito 1).');
-      else st((e && ERRO[e.code]) || ('Não deu certo: ' + (e && e.message)));
+      if (e && e.code === 'mismatch') { barra(100); st('Gravado, mas o teclado respondeu como ' + e.detail + '. Desligue e ligue o teclado e confira em “Ver a versão do meu teclado”.'); titulo('Confira o teclado'); }
+      else if (e && e.code === 'stopped') { st('O firmware do teclado não aceitou o arquivo e nada foi gravado. Desligue e ligue o teclado e tente de novo; se repetir, use o programa M-UPGRADE da M-VAVE (jeito 1).'); titulo('Nada foi gravado'); }
+      else { st((e && ERRO[e.code]) || ('Não deu certo: ' + (e && e.message))); titulo('A instalação parou'); }
     }
     sai();
   }
@@ -921,7 +925,16 @@
     } catch (e) { /* sem registro */ }
     document.querySelectorAll('.noteclado').forEach((x) => { x.textContent = t; });
   }
-  try { const j = localStorage.getItem(LS.cfg); if (j) { cfgPara(JSON.parse(j)); salvo = j; } } catch (e) { /* registro velho ou quebrado: fica o padrao */ }
+  /* quem guardou os 8 timbres de fabrica da 1.1 sem mexer (com o ENSEMBLE, que nao cabe mais no SMK-37 com Bluetooth e
+   * pendrive) passa para os de fabrica de agora: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 */
+  const FABRICA_11 = ['PIANO', 'DX PIANO', 'ENSEMBLE', 'PAD LOW', 'JAZZ B3', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];
+  const migra = (o) => {
+    if (modelo === 'mke' || !o || !Array.isArray(o.pads) || o.pads.length !== 8) return o;
+    if (!o.pads.every((p, i) => p && p.id === FABRICA_11[i] && !p.b64)) return o;
+    o.pads = o.pads.map((p, i) => { const t = lib.find((x) => x.name === B.PADRAO[i]); return t ? { id: t.id, cat: t.cat } : p; });
+    return o;
+  };
+  try { const j = localStorage.getItem(LS.cfg); if (j) { cfgPara(migra(JSON.parse(j))); salvo = j; } } catch (e) { /* registro velho ou quebrado: fica o padrao */ }
   noTeclado();
   setInterval(lembra, 1500);
   $('cfgzera').onclick = () => { if (confirm('Voltar os 8 pads, as cores e o mapa do controlador ao padrão de fábrica do site?')) { try { localStorage.removeItem(LS.cfg); } catch (e) { /* */ } location.reload(); } };
@@ -930,7 +943,7 @@
   $('atuvai').onclick = irEnvio;
   $('atuabre').onclick = () => { atuAbre = true; $('f_cfg').click(); };
   /* ---------------------------------------------------------------- abas */
-  const ABAS = ['inicio', 'timbres', 'controlador', 'instalar', 'manual', 'sobre'];
+  const ABAS = ['inicio', 'timbres', 'controlador', 'instalar', 'pendrive', 'manual', 'sobre'];
   function aba() {
     const n = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     document.querySelectorAll('[data-aba]').forEach((e) => e.classList.toggle('fora', !e.dataset.aba.split(' ').includes(n)));

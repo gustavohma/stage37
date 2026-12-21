@@ -334,10 +334,32 @@ static void trs_msg(uint32_t st, uint32_t d1, uint32_t d2)
 #endif
     plat_unlock(f);
 }
+#if defined(APP_LOOP) && defined(STAGE_BLE)
+/* o Bluetooth MIDI do modo controlador (app/radio/ble_own.c, a pilha propria da fm1-base como no SMKSYNTH) */
+int stage_ble_liga(int on);
+void stage_ble_poll(void);
+int stage_ble_estado(void);
+int stage_ble_envia(uint32_t st, uint32_t d1, uint32_t d2);
+#define BLE_ENVIA(st, d1, d2) stage_ble_envia(st, d1, d2)
+#else
+#define BLE_ENVIA(st, d1, d2) ((void)0)
+static int stage_ble_estado(void) { return 0; }
+#endif
+/* a linha K8 BLUETOOTH dos ajustes: so no firmware com Bluetooth (compila.py --ble) e no simulador */
+#if defined(STAGE_BLE) || defined(PLAT_HOST)
+#define TEM_BLE 1
+#else
+#define TEM_BLE 0
+#endif
+#if TEM_BLE
+static uint8_t ble_quer;                     /* o Bluetooth no modo controlador (GLOBE + K8). Comeca desligado a cada partida: se o radio
+                                             * derrubar o teclado, ele volta sem radio (nada de reiniciar em roda) */
+#endif
 static void midi_ch(uint32_t st, uint32_t d1, uint32_t d2)
 {
     plat_midi_send((st >> 4) | st << 8 | d1 << 16 | d2 << 24, TO_USB);
     trs_msg(st, d1, d2);
+    BLE_ENVIA(st, d1, d2);
 }
 /* pad Custom: os bytes do mapa como estao (SysEx ou mensagens comuns). No USB vao em pacotes de 3 (o SysEx com CIN 4 e o
  * fim com 5, 6 ou 7); no MIDI OUT, um atras do outro */
@@ -363,8 +385,11 @@ static void midi_raw(const uint8_t *b, uint32_t n)
         cin = s < 0x80u ? 0u : s < 0xF0u ? s >> 4 : c == 3u ? 3u : c == 2u ? 2u : s >= 0xF8u ? 15u : 5u;
         for (w = 0; w < c && i < n; w++)
             x[w] = b[i++];
-        if (cin)
+        if (cin) {
             plat_midi_send(cin | x[0] << 8 | x[1] << 16 | x[2] << 24, TO_USB);
+            if (x[0] >= 0x80u && x[0] < 0xF0u)
+                BLE_ENVIA(x[0], x[1], x[2]);
+        }
     }
     f = plat_lock(), w = trs_w;
     if (w - trs_r <= TRS_N - n) {
@@ -558,6 +583,7 @@ static void events_poll(void)
         }
     }
 }
+#include "pen_toca.h"                        /* o pendrive: tocar WAV junto (compila.py --pendrive; no simulador, PALCO_PEN) */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float l[PK_BLK], r[PK_BLK];
@@ -585,6 +611,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
         pk_render(l, r);
+#if PEN
+        if (pen.toca)
+            pen_mistura(l, r, PK_BLK);       /* a musica do pendrive, antes do volume geral */
+#endif
         for (i = 0; i < PK_BLK; i++) {
             gain_now += (g - gain_now) * 0.004f;
             lr[2u * (s + i)] = (int32_t)(l[i] * gain_now);
@@ -817,7 +847,11 @@ static void draw_head(void)
         int32_t x = cv_text(12, 4, &F_TXT, ui.msg[0], K_TEXTO);
         cv_text(x + 6, 4, &F_TXT, ui.msg[1], K_VERDE);
     } else {
-        cv_text(12, 4, &F_TXT, set.ctrl ? "STAGE 37  \xB7  CONTROLADOR" : sem_banco ? "SEM TIMBRES: INSTALE PELO SITE" : "STAGE 37", K_VERDE);
+        cv_text(12, 4, &F_TXT, set.ctrl ? (TEM_BLE && stage_ble_estado() == 2 ? "STAGE 37  \xB7  CONTROLADOR  \xB7  BT" : "STAGE 37  \xB7  CONTROLADOR") : sem_banco ? "SEM TIMBRES: INSTALE PELO SITE" :
+#if PEN
+                pen.atual >= 0 ? "STAGE 37  \xB7  PENDRIVE \xBB" :
+#endif
+                "STAGE 37", K_VERDE);
         int o = set.ctrl ? set.octave : set.moct;
         if (set.transp) {
             cat_(t, "TOM ");
@@ -1246,25 +1280,48 @@ static void menu_row(int32_t y, const char *k, const char *nome, const char *val
 static void draw_menu(void)
 {
     char t[40] = "";
+#if TEM_BLE                                  /* (com a linha do Bluetooth, o cartao de cima encolhe) */
+    cv_begin(240, 78, K_FUNDO);
+    carta(6, 0, 228, 76, K_CARTA);
+    cv_text(18, 10, &F_CAMADA, "AJUSTES", K_BRANCO);
+    cv_text(19, 40, &F_TXT, "solte o GLOBE para sair", K_FRACO);
+#else
     cv_begin(240, 92, K_FUNDO);
     carta(6, 0, 228, 90, K_CARTA);
     cv_text(18, 10, &F_CAMADA, "AJUSTES", K_BRANCO);
     cv_text(19, 46, &F_TXT, "solte o GLOBE para sair", K_FRACO);
+#endif
     num_(t, (int)plat_cpu_pct());
     cat_(t, "% CPU \xB7 ");
     num_(t, pk_voices());
     cat_(t, " notas \xB7 ");
     num_(t, (int)plat_xruns());
     cat_(t, " falhas");
+#if TEM_BLE
+    cv_text(19, 58, &F_TXT, t, K_FRACO);
+    cv_blit(0, 26);
+    cv_begin(240, 72, K_FUNDO);
+    carta(6, 0, 228, 70, K_CARTA);
+#else
     cv_text(19, 66, &F_TXT, t, K_FRACO);
     cv_blit(0, 26);
     cv_begin(240, 54, K_FUNDO);
     carta(6, 0, 228, 52, K_CARTA);
+#endif
     t[0] = 0;
     chan_text(t, 14);
     menu_row(8, "K2", "TECLAS", t);
     menu_row(28, "K4", "VELOCITY", CURVA[set.curve]);
+#if TEM_BLE
+    {
+        int e = stage_ble_estado();
+        menu_row(48, "K8", "BLUETOOTH", !ble_quer ? "DESLIGADO" : !set.ctrl ? "NO CONTROLADOR" :
+                 e == 2 ? "CONECTADO" : e == 1 ? "PROCURANDO" : e == 3 ? "SEM R\xC1" "DIO" : "LIGANDO");
+    }
+    cv_blit(0, 104);
+#else
     cv_blit(0, 120);
+#endif
     cv_begin(240, 66, K_FUNDO);
     carta(6, 0, 228, 64, K_CARTA);
     menu_row(8, "K7", "PEDAL", PEDN[set.ped]);
@@ -1315,11 +1372,20 @@ static void input_menu(void)
             ui.mdraw = 1;
         }
     }
+#if TEM_BLE
+    if ((e = plat_enc(EN_PRESET)) && (e > 0) != ble_quer) {   /* K8: Bluetooth (so age no modo controlador) */
+        ble_quer = e > 0;
+        ui.mdraw = 1;
+    }
+    plat_enc(EN_K1), plat_enc(EN_K3), plat_enc(EN_SELECT);   /* os outros nao fazem nada aqui */
+#else
     plat_enc(EN_K1), plat_enc(EN_K3), plat_enc(EN_SELECT), plat_enc(EN_PRESET);   /* os outros nao fazem nada aqui */
+#endif
     ui.pot = set.ctrl ? (int)plat_master() * 127 / 4096 : (int)plat_master();     /* o K5 nao pula ao sair */
     if (plat_ms() - ui.menu_t >= 500u)       /* a CPU e as notas */
         ui.mdraw = 1;
 }
+#include "pen_tela.h"                        /* a tela e os botoes do pendrive (SEQ) */
 /* o botao de oitava fica aceso enquanto a oitava (da camada que as setas escolheram) estiver fora do lugar */
 static uint32_t oct_leds(int o) { return o < 0 ? 1u << B_OCTDN : o > 0 ? 1u << B_OCTUP : 0u; }
 static void slot_save(int s)                 /* guarda os ajustes do timbre (segurar o pad, ou a tecla, 3 s) */
@@ -1533,7 +1599,7 @@ static void input(void)
 #endif
     uint32_t btn = plat_buttons(), sb = plat_smk_buttons(), hit = btn & ~ui.btn, sh = sb & ~ui.sbtn, sr = ui.sbtn & ~sb;
     uint32_t pads = plat_pad_hits(), k;
-    int e, i;
+    int e, i, pv = 0;
     if ((btn >> B_GLO & 1u) != ui.menu) {    /* GLOBE: segurar abre os ajustes; soltar volta */
         ui.menu = (uint8_t)(btn >> B_GLO & 1u);
         glob_held = ui.menu;
@@ -1556,6 +1622,13 @@ static void input(void)
     if ((hit >> B_HOME & 1u) && !ui.menu) {  /* PATCH: timbres internos <-> controlador (como no original) */
         if (set.ctrl)
             pads_release();
+#if PEN
+        else {                               /* o controlador fala com o computador: a musica para e a porta USB volta */
+            pen_para();
+            pt.aberta = 0;
+            pen_liga(0);
+        }
+#endif
         set.ctrl ^= 1u;
         ev_put(EV_OFF, 0);
         ui.edit = 0;
@@ -1612,6 +1685,9 @@ static void input(void)
         plat_leds(btn | 1u << B_HOME | oct_leds(set.octave), 0);
         return;
     }
+#if PEN
+    pv = pen_botoes(hit, sh);                /* SEQ: a tela do pendrive (com ela aberta, < > e K1 a K4 sao dela) */
+#endif
     if (hit >> B_LFO & 1u) {                 /* NOTE REPEAT: Leslie */
         set.fast ^= 1u;
         changed();
@@ -1623,7 +1699,7 @@ static void input(void)
             ui.hold_k = k < 8u && (int)k == set.main ? (int)k : -1;
             ui.hold_t = plat_ms();
         }
-    if ((sb & (1u << SB_LEFT | 1u << SB_RIGHT)) == (1u << SB_LEFT | 1u << SB_RIGHT)) {   /* as duas setas 3 s: o timbre volta ao de fabrica */
+    if (!pv && (sb & (1u << SB_LEFT | 1u << SB_RIGHT)) == (1u << SB_LEFT | 1u << SB_RIGHT)) {   /* as duas setas 3 s: o timbre volta ao de fabrica */
         if (!ui.rst_t)
             ui.rst_t = plat_ms() | 1u, ui.rst_done = 0;
         else if (!ui.rst_done && plat_ms() - ui.rst_t >= 3000u) {
@@ -1642,7 +1718,7 @@ static void input(void)
             slot_save(s);
         }
     }
-    if (sh >> SB_KNOB_BANK & 1u) {           /* KNOB BANK: K1..K4 no timbre (banco A) ou na camada (banco B) */
+    if (!pv && (sh >> SB_KNOB_BANK & 1u)) {  /* KNOB BANK: K1..K4 no timbre (banco A) ou na camada (banco B) */
         ui.edit ^= 1;
         app_say(ui.edit ? "KNOBS: BANCO B" : "KNOBS: BANCO A",
                 !ui.edit ? "O TIMBRE" : set.layer == S_OFF ? "EQUALIZADOR" : "CAMADA + EQUALIZADOR");
@@ -1653,7 +1729,7 @@ static void input(void)
     if (ui.page && ui.page_t && plat_ms() - ui.page_t >= 3000u)
         pg(0);
     {
-        int kd = kb_off();                   /* banco B sem camada: le e joga fora */
+        int kd = kb_off() || pv;             /* banco B sem camada (ou a tela do pendrive): le e joga fora */
         if ((e = plat_enc(EN_K1)) && !kd) step(&set.tone[edit_slot()], e), pg(0);
         if ((e = plat_enc(EN_K2)) && !kd && has_atk()) step(&set.atk[edit_slot()], e), pg(0);
         if ((e = plat_enc(EN_K3)) && !kd && has_rel()) step(&set.rel[edit_slot()], e), pg(0);
@@ -1725,6 +1801,9 @@ static void input(void)
         say_n(i == 0 ? "VOLUME 1" : i == 1 ? "VOLUME LAYER" : i == 2 ? "REVERB 1" : "REVERB LAYER", p, 0);
     }
     plat_smk_leds(ui.edit ? 1u << SB_KNOB_BANK : 0u);   /* aceso: banco B (a camada e o equalizador) */
+#if PEN
+    btn |= (pt.aberta ? 1u << B_SEQ : 0u) | (pen.atual >= 0 ? 1u << B_PLAY : 0u);   /* SEQ: a tela; PLAY: tocando */
+#endif
     plat_leds(btn | (set.fast ? 1u << B_LFO : 0u) | oct_leds(ui.edit && set.layer != S_OFF ? set.loct : set.moct), 0);
 }
 void app_input_only(void) { input(); }
@@ -1746,6 +1825,27 @@ static int quant(float m, int n)             /* medidor em dB: 48 dB na barra */
     float d = m > 0.003f ? (20.0f * 0.30103f * fm_log2f(m) + 50.0f) / 48.0f * (float)n : 0.0f;
     return clamp((int32_t)d, 0, n);
 }
+#ifdef APP_LOOP
+/* o laco principal (fora do audio), a cada volta: o Bluetooth (so no modo controlador, com o K8 em ligado; sair do
+ * controlador desliga antes de o som dos timbres voltar a valer) e o pendrive (a musica lida para o anel) */
+void app_loop(void)
+{
+#ifdef STAGE_BLE
+    static int antes = -1;
+    int e;
+    stage_ble_liga(set.ctrl && ble_quer);
+    stage_ble_poll();
+    if ((e = stage_ble_estado()) != antes) {
+        antes = e;
+        ui.head = 1;
+        ui.mdraw = 1;
+    }
+#endif
+#if PEN
+    pen_fundo();
+#endif
+}
+#endif
 void app_frame(void)
 {
     uint32_t now = plat_ms();
@@ -1757,6 +1857,9 @@ void app_frame(void)
     }
 #endif
     input();
+#if PEN && !defined(APP_LOOP)
+    pen_fundo();                             /* (no simulador, sem o laco do aparelho) */
+#endif
     if (ui.msg_until && (int32_t)(now - ui.msg_until) >= 0) {
         ui.msg_until = 0;
         ui.head = 1;
@@ -1773,6 +1876,14 @@ void app_frame(void)
         ui.cards = ui.knobs = 0;
         return;
     }
+#if PEN
+    if (pt.aberta) {                         /* a tela do pendrive no lugar dos cartoes e dos knobs */
+        if (ui.cards || ui.knobs)
+            pt.desenha = 1;
+        ui.cards = ui.knobs = 0;
+        pen_desenha();
+    } else
+#endif
     if (ui.cards) {
         ui.cards = 0;
         ui.mq[0] = a, ui.mq[1] = b;

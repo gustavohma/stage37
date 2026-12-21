@@ -20,6 +20,66 @@ def tc(tool, *args):
         sys.stderr.write(r.stderr[-3000:])
     return r.stdout
 build.tc = tc
+# --ble: o Bluetooth MIDI do modo controlador (app/radio/ble_own.c), com a pilha propria da fm1-base na versao que o
+# SMKSYNTH usa (app/radio/fm1-base: fm1-base 1842e0b + felucca-bsp bf64799). E uma unidade a parte, com os
+# cabecalhos da base nova; o mapa de RAM ganha 12 KB como no SMKSYNTH (RAMTEXT 0x5000, RAM de 0x01C05000, 108 KB)
+BLE_NOVO = "--ble" in sys.argv
+if BLE_NOVO:
+    sys.argv.remove("--ble")
+NOVA = RAIZ / "app" / "radio" / "fm1-base"           # (copia de ref/fm1-base-smksynth: app/radio/fm1-base/ORIGEM.md)
+def ble_unidade():
+    import shutil
+    hal = build.OUT / "radio-hal"
+    hal.mkdir(parents=True, exist_ok=True)
+    for n in ("fm1_ble.h", "fm1_ble_rf.h", "fm1_rf_cal.h", "fm1_rf_regs.h", "fm1_wifi.h", "fm1_clock.h"):
+        shutil.copyfile(NOVA / "bsp/chip" / n, hal / n)
+    shutil.copyfile(NOVA / "bsp/chip/ble_rf_tables_v15.h", hal / "ble_rf_tables.h")
+    o = build.OUT / "ble_own.o"
+    inc = [hal, RAIZ / "app/radio", *(NOVA / d for d in ("include", "device", "lib", "bt/ble")),
+           build.BSP / "chip", build.board_dir()]
+    tc("cc", *build.CFLAGS, *build.FPU, *build.BOARD_DEFS, "-Werror=implicit-function-declaration",
+       *[f"-I{Path(p).resolve().relative_to(build.ROOT)}".replace("\\", "/") for p in inc],
+       "-c", RAIZ / "app/radio/ble_own.c", "-o", o)
+    return o
+_tc = tc
+def tc_ble(tool, *args):
+    if tool == "pi32v2/bin/ld" and BLE_NOVO and "-T" in args and Path(args[list(args).index("-T") + 1]).name == "app.ld":
+        a = list(args)
+        o = ble_unidade()
+        i = a.index("-T")
+        txt = Path(a[i + 1]).read_text()
+        novo = txt.replace("RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6000",
+                           "RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x5000")
+        novo = novo.replace("RAM    (rwx) : ORIGIN = 0x01C08000, LENGTH = 96K",
+                            "RAM    (rwx) : ORIGIN = 0x01C05000, LENGTH = 0x1B000")
+        if novo.count("0x01C05000") != 1 or "LENGTH = 0x5000" not in novo:
+            raise SystemExit(f"compila --ble: o mapa de memoria da base mudou ({a[i + 1]}: {novo.count('0x01C05000')})")
+        ld = build.OUT / "radio.ld"
+        ld.write_text(novo)
+        a[i + 1] = ld
+        a.insert(a.index("-o"), o)
+        return _tc(tool, *a)
+    return _tc(tool, *args)
+build.tc = tc_ble
+# --pendrive: o USB da felucca-bsp 135fe4b (12/12, com o host de pendrive: FELUCCA_USB_HOST_MSC) em app/usbnovo, so
+# para a unity do app (o carregador de atualizacao inclui o ../chip/usb.c dele, o antigo, e nao muda)
+PENDRIVE = "--pendrive" in sys.argv
+if PENDRIVE:
+    sys.argv.remove("--pendrive")
+_tc2 = build.tc
+def tc_pen(tool, *args):
+    if PENDRIVE and tool in ("cc", "pi32v2/bin/clang") and any(str(x).replace("\\", "/").endswith("device/unity.c") for x in args):
+        a = list(args)
+        i = next(k for k, x in enumerate(a) if str(x).startswith("-I"))
+        a[i:i] = ["-DFELUCCA_USB_HOST=1", "-DFELUCCA_USB_HOST_MSC=1", "-DFELUCCA_USB_HOST_MIDI=0", "-DFELUCCA_USB_HOST_RAW=0", "-DSTAGE_PENDRIVE=1",
+                  "-Iapp/usbnovo"]
+        if "-DPK_NO_RHODES" not in VAR and "-DPK_NO_ORGAN" not in VAR:   # versao completa: a area grande e apertada
+            a[i:i] = ["-DSTAGE_PEN_ANEL_CURTO=1"]                        # (o anel do pendrive de 24 KB, pen_toca.h)
+        return _tc2(tool, *a)
+    return _tc2(tool, *args)
+build.tc = tc_pen
+if BLE_NOVO:
+    build.CFLAGS = build.CFLAGS + ["-DSTAGE_BLE=1"]
 build.use_docker = lambda: False
 build.toolchain = lambda: TC
 _gen = build.generate

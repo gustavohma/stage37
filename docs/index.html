@@ -215,8 +215,8 @@
   main a { color:var(--verde); }
   #smk { line-height:1.45; }
   .topo { padding:14px 0; margin-bottom:0; }
-  #abas { gap:6px; }
-  #abas a { padding:8px 14px; font-size:15.5px; }
+  #abas { gap:4px; }
+  #abas a { padding:8px 10px; font-size:15.5px; }
   .olho { font:600 12px/1.4 ui-monospace, Consolas, "SF Mono", monospace; letter-spacing:2.5px; text-transform:uppercase; color:var(--verde); margin:52px 0 14px; }
   h1.titulo, .heroi h1 { font-size:clamp(34px, 5.6vw, 54px); line-height:1.08; letter-spacing:-.5px; font-weight:800; color:var(--branco); margin:0 0 18px; }
   .lead { font-size:19px; line-height:1.6; color:var(--texto); max-width:700px; margin:0 0 34px; }
@@ -315,7 +315,7 @@
 <main>
   <header class="topo">
     <a class="logo" href="#inicio"><b>STAGE 37</b> <small>v1.1</small></a>
-    <nav id="abas"><a href="#inicio">Início</a><a href="#instalar">Instalar</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#manual">Manual</a><a href="#sobre">Sobre</a></nav>
+    <nav id="abas"><a href="#inicio">Início</a><a href="#instalar">Instalar</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#pendrive">Pendrive</a><a href="#manual">Manual</a><a href="#sobre">Sobre</a></nav>
     <div class="som"><button class="forte" id="ligar">Conectar teclado</button><div class="status" id="status">Nenhum teclado conectado</div></div>
   </header>
 
@@ -593,6 +593,41 @@
     <p class="sub" style="margin-top:30px">O Stage 37 é um firmware não oficial, sem ligação com a M-VAVE, e você instala por sua conta. Pelo navegador não há backup do firmware que está no teclado; quem quer backup usa o M-Flasher. Testado em aparelho de verdade no SMK-37 Pro. As versões do SMK-37 Elite e do MKE-P37 são novas e ainda estão em teste.</p>
   </section>
 
+  <section data-aba="pendrive" class="coluna">
+    <p class="olho">Stage 37 · SMK-37 Pro · SMK-37 Elite</p>
+    <h1 class="titulo">Músicas do pendrive</h1>
+    <p class="lead">Ligue um pendrive no teclado e toque junto com as suas músicas e bases, sem computador.</p>
+
+    <div class="passo">
+      <h3><i>1</i>Converta as músicas</h3>
+      <p class="sub">O teclado toca WAV de 16 bits e 44100 Hz. MP3 não toca. Escolha aqui um ou mais arquivos de áudio (MP3, M4A, AAC, FLAC, OGG, AIFF, WAV ou até um vídeo MP4, de onde sai o som): o site converte no seu computador, sem enviar nada para a internet, e baixa os arquivos prontos.</p>
+      <input type="file" id="f_pen" multiple>
+      <div class="sub" id="pentxt" style="margin-top:8px"></div>
+      <div id="penlista" class="linha" style="flex-direction:column;align-items:flex-start;gap:4px"></div>
+    </div>
+
+    <div class="passo">
+      <h3><i>2</i>Copie para o pendrive</h3>
+      <p class="sub">Use um pendrive formatado em FAT32 e copie os arquivos WAV soltos, fora de pastas. O teclado mostra até 64 músicas, na ordem em que foram copiadas: copie na ordem em que quer ver.</p>
+    </div>
+
+    <div class="passo">
+      <h3><i>3</i>Ligue no teclado</h3>
+      <p class="sub">Use um cabo OTG em Y: USB-C no teclado, entrada USB-A para o pendrive e entrada para o carregador. Cabo ou hub de USB-C para USB-C não funciona.</p>
+    </div>
+
+    <div class="passo">
+      <h3><i>4</i>Toque</h3>
+      <table class="tab">
+        <tr><td>SEQ</td><td>Abre e fecha a tela do pendrive. A música continua tocando com a tela fechada.</td></tr>
+        <tr><td>Setas &lt; e &gt;</td><td>Escolhem a música.</td></tr>
+        <tr><td>SEQ PLAY</td><td>Toca e para.</td></tr>
+        <tr><td>Knob 1</td><td>Volume da música (o knob 8 continua sendo o volume geral).</td></tr>
+      </table>
+      <p class="sub">Os timbres tocam normalmente junto com a música. Enquanto a tela do pendrive está aberta, o computador não enxerga o teclado: feche a tela (SEQ) para usar o USB de novo.</p>
+    </div>
+  </section>
+
   <section data-aba="manual" class="coluna">
     <p class="olho">Manual</p>
     <h1 class="titulo">Manual rápido</h1>
@@ -642,7 +677,8 @@
       <tr><td>OCTAVE − e +</td><td>Oitava só da camada escolhida pelo KNOB BANK (de −2 a +2); o botão fica aceso enquanto a oitava estiver alterada. Todo timbre vem na oitava normal: para um timbre abrir sempre em outra oitava, ajuste e segure o pad dele por 3 segundos. No modo controlador, a oitava das teclas.</td></tr>
       <tr><td>KNOB BANK</td><td>Banco A (o timbre) ou banco B (o layer nos knobs 1 a 4 e o equalizador nos knobs 5 a 7).</td></tr>
       <tr><td>PATCH</td><td>Entra e sai do modo controlador.</td></tr>
-      <tr><td>GLOBE (segurar)</td><td>Ajustes: K2 canal das teclas (ou as teclas 1 a 16), K4 sensibilidade das teclas (velocity), K7 pedal (sustain automático, normal ou invertido, ou pedal de expressão). A tela mostra também a carga do processador.</td></tr>
+      <tr><td>GLOBE (segurar)</td><td>Ajustes: K2 canal das teclas (ou as teclas 1 a 16), K4 sensibilidade das teclas (velocity), K7 pedal (sustain automático, normal ou invertido, ou pedal de expressão), K8 Bluetooth. A tela mostra também a carga do processador.</td></tr>
+      <tr><td>SEQ</td><td>Abre e fecha a tela do pendrive.</td></tr>
       <tr><td>FX</td><td>Pânico: solta todas as notas presas.</td></tr>
       <tr><td>NOTE REPEAT</td><td>Leslie do órgão: lento ou rápido.</td></tr>
       <tr><td>Roda de modulação</td><td>Vibrato. Nos pads e strings, também abre o filtro.</td></tr>
@@ -654,6 +690,12 @@
     </div>
     <div class="passo"><h3>Modo controlador</h3>
     <p class="sub">O botão PATCH entra e sai. O som interno fica mudo e o teclado manda MIDI pelo USB e pelo MIDI OUT. São dois bancos: <b>KNOB BANK</b> troca os knobs 1 a 8 pelos 9 a 16, <b>FADER BANK</b> troca os faders 1 a 4 pelos 5 a 8, e os dois juntos trocam os pads 1 a 16 pelos 17 a 32 (os botões ficam acesos no banco 2). Cada pad pode ser Note, Momentary, Toggle, Program ou Custom, com os valores e a cor que você escolher na aba Controlador; knobs e faders mandam o CC que você escolher, na faixa de mínimo e máximo. O canal das teclas se escolhe segurando GLOBE e tocando uma das 16 primeiras teclas.</p>
+    </div>
+    <div class="passo sosmk"><h3>Bluetooth</h3>
+    <p class="sub">No SMK-37 Pro e Elite, o Bluetooth funciona no modo controlador: o teclado manda MIDI sem fio para o celular, o tablet ou o computador. Entre no modo controlador (PATCH), segure GLOBE e gire o knob 8 para a direita. No aparelho, procure <b>Stage 37</b> no app de música (não nos ajustes de Bluetooth do sistema). O topo da tela mostra BT quando está conectado. O Bluetooth começa desligado toda vez que você liga o teclado.</p>
+    </div>
+    <div class="passo sosmk"><h3>Pendrive</h3>
+    <p class="sub">SEQ abre a tela do pendrive, para tocar músicas e bases junto com os timbres. Tudo sobre o cabo, os arquivos e a conversão está na aba <a href="#pendrive">Pendrive</a>.</p>
     </div>
   </section>
 
@@ -669,13 +711,15 @@
       <tr><td>Equalizador</td><td>Grave, médio e agudo do som todo nos knobs 5, 6 e 7, com o KNOB BANK aceso.</td></tr>
       <tr><td>Modo controlador</td><td>O botão PATCH entra e sai. Dois bancos de knobs, faders e pads (32 pads), pads do tipo Note, Momentary, Toggle, Program ou Custom, canal das teclas, do pitch e da modulação, e sensibilidade das teclas.</td></tr>
       <tr><td>MIDI OUT</td><td>O teclado também manda MIDI pela saída MIDI OUT, além do USB. Dá para comandar outro teclado ou módulo sem computador.</td></tr>
+      <tr><td>Bluetooth</td><td>MIDI sem fio no modo controlador, para celular, tablet ou computador (só no SMK-37).</td></tr>
+      <tr><td>Pendrive</td><td>Toca músicas e bases em WAV do pendrive junto com os timbres, com volume próprio no knob 1. O site converte MP3 e outros formatos para WAV (só no SMK-37).</td></tr>
       <tr><td>Pedal</td><td>Sustain normal ou invertido, ou pedal de expressão.</td></tr>
       <tr><td>Outros</td><td>Bateria na tela, botão FX para soltar notas presas, e no site o fim do som dos timbres de SF2 e de áudio (curto, médio ou como no arquivo). O site agora tem versão em inglês.</td></tr>
     </table></div>
     <h2>Versão 1.0</h2>
     <p class="sub">Primeira versão pública. Traz 8 timbres nos pads com layer, ajustes salvos por timbre, reverb com tamanho de sala, transpose, oitava por camada, modo controlador com Program Change e cores nos pads, e este site para montar os timbres e instalar o firmware.</p>
     <p class="sub"><b>Limitação conhecida:</b> o processador do SMK-37 é pequeno. Um timbre por vez toca sem problemas; em layer, as combinações mais pesadas (principalmente <b>órgão com Leslie somado a piano ou DX</b>, com muitas notas ou pedal) podem dar pequenos estalos. Estamos trabalhando para resolver isso nas próximas versões.</p>
-    <p class="sub">Ainda não tem: MIDI por Bluetooth, edição do synth no próprio teclado e vários mapas de controlador no teclado. Ficam para as próximas versões.</p>
+    <p class="sub">Ainda não tinha: MIDI por Bluetooth (chegou na 1.1), edição do synth no próprio teclado e vários mapas de controlador no teclado.</p>
     <h2>De quem é cada parte</h2>
     <p class="sub">O Stage 37 existe graças ao trabalho de outros projetos abertos.</p>
     <div class="passo"><table class="tab">
@@ -684,6 +728,8 @@
       <tr><td>Sintetizador e seus timbres</td><td>FMini-1, de Guilherme Ruppert.</td></tr>
       <tr><td>Funções de base do sintetizador</td><td>Felucca-Engines, de Leo Kuroshita (Hügelton Instruments).</td></tr>
       <tr><td>Plataforma do teclado</td><td>fm1-base e felucca-bsp.</td></tr>
+      <tr><td>Bluetooth MIDI</td><td>Pilha Bluetooth da fm1-base (Optimist), de Charles Vestal, e o jeito de ligar o rádio no SMK-37 do SMKSYNTH, de Charles Vestal e Leo Kuroshita.</td></tr>
+      <tr><td>Pendrive</td><td>USB host da felucca-bsp (Kerem Kilic, Adrien Tibi, Leo Kuroshita e outros), leitor de pendrive da fm1-base e FatFs, de ChaN.</td></tr>
       <tr><td>Conferência do V016 e instalação pelo navegador</td><td>Protocolo de atualização da fm1-base; leitura do arquivo oficial adaptada do Felucca / SLOOP, de Leo Kuroshita, e a regra do V016 vem da página SMK37 do genkigenki.</td></tr>
       <tr><td>Piano acústico (gravações)</td><td>Salamander Grand Piano, de Alexander Holm.</td></tr>
       <tr><td>Timbres gravados de strings</td><td>GeneralUser GS, de S. Christian Collins.</td></tr>
@@ -707,16 +753,17 @@
   </div>
 </div>
 <div id="msg"></div>
-<script src="piano.js?v=1303"></script>
-<script src="piano_leve.js?v=1303"></script>
-<script src="motor_wasm.js?v=1303"></script>
-<script src="extras.js?v=1303"></script>
-<script src="fmini.js?v=1303"></script>
-<script src="banco.js?v=1303"></script>
-<script src="fwpkg.js?v=1303"></script>
-<script src="oficial.js?v=1303"></script>
-<script src="motor.js?v=1303"></script>
-<script src="app.js?v=1303"></script>
-<script src="idioma.js?v=5a99e4"></script>
+<script src="piano.js?v=1307"></script>
+<script src="piano_leve.js?v=1307"></script>
+<script src="motor_wasm.js?v=1307"></script>
+<script src="extras.js?v=1307"></script>
+<script src="fmini.js?v=1307"></script>
+<script src="banco.js?v=1307"></script>
+<script src="fwpkg.js?v=1307"></script>
+<script src="oficial.js?v=1307"></script>
+<script src="motor.js?v=1307"></script>
+<script src="app.js?v=1307"></script>
+<script src="pendrive.js?v=2"></script>
+<script src="idioma.js?v=c4bda5"></script>
 </body>
 </html>

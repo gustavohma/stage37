@@ -129,6 +129,9 @@ void fm1_timer5_irq(void)
 #ifdef APP_FAST
     app_fast();                                     /* Stage 37: every tick (10 kHz), a few instructions (a UART's next byte) */
 #endif
+#if FELUCCA_USB_HOST && FELUCCA_USB_HOST_MSC
+    usb_msc_tick();                                 /* Stage 37 (pendrive): a USB drive's packets, nested in the render too */
+#endif
     /* 2 kHz: all USB SIE traffic lives here. This ISR now nests into the audio render (so the key
      * matrix keeps its rhythm, below); USB shares the MIDI queues with the audio ISR, so a poll that
      * falls inside the render waits for the first tick outside it, as it did before the nesting. */

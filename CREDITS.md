@@ -12,6 +12,10 @@ código-fonte completo, sob a mesma licença.
 | Funções de base do sintetizador (seno, saturação, ruído) | Felucca-Engines, de Leo Kuroshita (Hügelton Instruments) | MIT |
 | Ambiência e shimmer: `app/dsp/ambi.c` | Reverb do Clouds, de Émilie Gillet (Mutable Instruments), na versão Oliverb do Parasites, de Matthias Puech; portado para C | MIT |
 | Plataforma do teclado: `base/` | fm1-base e felucca-bsp | MPL-2.0 |
+| Bluetooth MIDI: `app/radio/fm1-base/` (cópia, veja `ORIGEM.md`) | Pilha Bluetooth da fm1-base (Optimist), de Charles Vestal, commit 1842e0b | MPL-2.0 |
+| Ligar o rádio no SMK-37: `app/radio/smk_radio_power.h` | SMKSYNTH, de Charles Vestal e Leo Kuroshita | GPL-3.0-only |
+| USB host do pendrive: `app/usbnovo/` (cópia, veja `ORIGEM.md` e `NOTICE`) | felucca-bsp 135fe4b (Leo Kuroshita, Kerem Kilic, Adrien Tibi, Julius Vitkauskas e outros) e o leitor de pendrive da fm1-base | MPL-2.0 |
+| Leitura do pendrive: `app/usbnovo/fatfs/` | FatFs R0.16, de ChaN | Licença do FatFs (`fatfs/LICENSE.txt`) |
 | Piano acústico (gravações) | Salamander Grand Piano, de Alexander Holm | CC BY 3.0 |
 | Timbres gravados (`extras.js`): ENSEMBLE, STRINGS GRAV e STRINGS SLOW | Convertidos do GeneralUser GS v2.0.1, de S. Christian Collins | Licença do GeneralUser GS v2.0: uso livre, inclusive em programas, e pode ser modificado. O autor avisa que parte das amostras veio de outros bancos gratuitos e que não consegue garantir a origem de todas |
 | Arquivos de partida do chip que vão dentro de cada pacote (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`) | JieLi AC79 SDK, Copyright (c) JIELI (Zhuhai Jieli Technology Co., Ltd.) | Apache-2.0 |

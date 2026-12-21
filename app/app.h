@@ -21,6 +21,10 @@ void app_overload(void);
 #define APP_FAST                         /* 10 kHz, no temporizador: o proximo byte da saida MIDI OUT (app_fast, app.c) */
 void app_fast(void);
 #endif
+#if !defined(PLAT_HOST) && (defined(STAGE_BLE) || defined(STAGE_PENDRIVE))
+#define APP_LOOP                         /* o laco principal: Bluetooth e pendrive (app_loop, app.c; compila.py --ble, --pendrive) */
+void app_loop(void);
+#endif
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}

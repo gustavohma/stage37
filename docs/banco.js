@@ -8,7 +8,8 @@
   const TIPO = ['Piano calculado', 'FM (DX7)', 'Piano elétrico', 'Cordas', 'Órgão', 'Amostra', 'Sintetizador'];
   /* medido na compilacao de 17/12 (sim/compila.py --medir): o firmware tem 605 KB; o motor basico ocupa 182 KB.
    * O Rhodes e o orgao com Leslie sao pecas opcionais do firmware: so entram (e so gastam) se algum pad usar. */
-  const BANK_MAX = 398 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/basico.bin; 1.1: 409.936 B) */
+  const BANK_MAX = 347 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/basico.bin, com Bluetooth e pendrive: 355.344 B) */
+  const BANK_MAX_MKE = 398 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 409.744 B) */
   const BANK_MAX_FM1 = 367 * 1024;             /* o mesmo no FM-1 (fw/fm1/basico.bin: 378.604 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
 
@@ -602,9 +603,9 @@
         add(f.cat, limpa(f.name), 'FMini-1' + (f.mono ? ', uma nota por vez' : ''), T.SYNTH, 1, f.coro ? FX.CHORUS : FX.NONE, b64(f.b64));
     return L;
   }
-  const PADRAO = ['PIANO', 'DX PIANO', 'ENSEMBLE', 'PAD LOW', 'JAZZ B3', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];
+  const PADRAO = ['PIANO', 'DX PIANO', 'MOOG BASS', 'PAD LOW', 'GOSPEL', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];   /* 1.1 com Bluetooth e pendrive: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 (o banco cabe) */
 
-  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
+  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_MKE, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

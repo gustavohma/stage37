@@ -24,6 +24,8 @@ mostra como.
 - MIDI OUT além do USB.
 - Pedal de sustain normal ou invertido, ou pedal de expressão.
 - Bateria na tela, FX solta notas presas, controle de fim do som no conversor do site e site em inglês.
+- SMK-37 Pro e Elite: MIDI por Bluetooth no modo controlador (GLOBE + knob 8) e música do pendrive (WAV) tocando junto com os timbres, pelo botão SEQ. O site tem uma aba que converte a música para o pendrive.
+- Banco de fábrica novo: PIANO, DX PIANO, MOOG BASS, PAD LOW, GOSPEL, FULL ORGAN, FLAUTA e MINI LEAD.
 
 ## Limitação conhecida
 
@@ -49,6 +51,7 @@ que não fazem parte deste repositório; `base/README.md` explica o que a plataf
 ```sh
 python sim/compila.py --sem-banco      # gera app/build/smk37/stage37.bin (SMK-37 Pro)
 python sim/compila.py --sem-banco --model elite   # SMK-37 Elite (ou --model mke: MKE-P37)
+python sim/compila.py --sem-banco --ble --pendrive  # com Bluetooth e pendrive, como o site entrega no Pro e no Elite
 sh sim.sh sim/t2.txt saida             # compila o simulador e roda um roteiro de teste
 ```
 
@@ -59,7 +62,8 @@ os dois (básico). O banco de timbres não vai dentro do firmware: o site monta 
 
 O Stage 37 é software livre sob a GPL-3.0 (`LICENSE`). Ele existe graças ao trabalho de outros projetos abertos:
 OrganVave e FMini-1 (Guilherme Ruppert), setBfree, Frodhes (Leonardo Mirabal), Felucca (Leo Kuroshita), fm1-base,
-Clouds (Émilie Gillet), Salamander Grand Piano (Alexander Holm) e GeneralUser GS (S. Christian Collins).
+Clouds (Émilie Gillet), Salamander Grand Piano (Alexander Holm), GeneralUser GS (S. Christian Collins), a pilha Bluetooth
+da fm1-base (Charles Vestal), o USB host da felucca-bsp e o FatFs (ChaN).
 A lista completa, com a licença de cada parte, está em `CREDITS.md`.
 
 Criado por William Teclado (@williamteclado).
