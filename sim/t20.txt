@@ -1,0 +1,38 @@
+master 3600
+wait 400
+tap HOME
+wait 300
+press GLO
+wait 100
+turn ALGO 5
+wait 100
+expect ped 3
+shot menu_exp.png
+release GLO
+wait 200
+pedal 1000
+wait 300
+out
+pedal 100
+wait 300
+pedal 1000
+wait 300
+expect_out USB B0 0B 7F
+pedal 100
+wait 300
+expect_out USB B0 0B 00
+out
+pedal 550
+wait 300
+shot exp.png
+out
+pedal 551
+wait 300
+pedal 552
+wait 300
+press GLO
+wait 100
+turn ALGO -3
+wait 100
+expect ped 0
+release GLO

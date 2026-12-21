@@ -1,0 +1,45 @@
+wait 500
+expect rel 25
+expect atk 0
+turn K2 5
+wait 100
+expect atk 10
+turn K3 10
+wait 100
+expect rel 45
+turn K1 -5
+wait 100
+expect tone 40
+tap KNOB_BANK
+wait 100
+expect edit 1
+tap KNOB_BANK
+wait 100
+expect edit 0
+tappad 10
+wait 200
+expect lrel 25
+tap KNOB_BANK
+wait 100
+expect edit 1
+turn K3 -10
+wait 100
+expect lrel 5
+turn K2 20
+wait 100
+expect latk 40
+turn K1 5
+wait 100
+expect ltone 60
+expect rel 45
+expect atk 10
+expect tone 40
+shot k_b.png
+tap KNOB_BANK
+wait 100
+expect edit 0
+turn PRESET -5
+wait 300
+shot k_p2.png
+wait 3500
+shot k_a.png

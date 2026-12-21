@@ -43,6 +43,8 @@ def read_conf(path):
     c = _rc(path)
     c["o2_cflags"] = list(c.get("o2_cflags", [])) + VAR
     c["vendored"] = [v.replace("/", os.sep) for v in c.get("vendored", [])]
+    if FM1:
+        c["usb_product"] = "Stage 37 FM-1"
     return c
 VAR = []
 SEM_BANCO = "--sem-banco" in sys.argv
@@ -53,6 +55,9 @@ for f, d in (("--sem-rhodes", "-DPK_NO_RHODES"), ("--sem-orgao", "-DPK_NO_ORGAN"
     if f in sys.argv:
         sys.argv.remove(f)
         VAR.append(d)
+FM1 = "--fm1" in sys.argv                    # o FM-1 (modulo de som) no lugar do SMK-37
+if FM1:
+    sys.argv.remove("--fm1")
 build.read_conf = read_conf
 if "--medir" in sys.argv:                    # so para medir: finge um espaco maior, para ligar mesmo sem caber
     sys.argv.remove("--medir")
@@ -62,5 +67,5 @@ if "--medir" in sys.argv:                    # so para medir: finge um espaco ma
         print(f"espaco real do firmware: {build.APP_SLOT} B")
         build.APP_SLOT = 0xF0000
     build.set_board = set_board
-sys.argv = ["build.py", str(RAIZ / "app"), "--board", "smk37", *sys.argv[1:]]
+sys.argv = ["build.py", str(RAIZ / "app"), "--board", "fm1" if FM1 else "smk37", *sys.argv[1:]]
 sys.exit(build.main())

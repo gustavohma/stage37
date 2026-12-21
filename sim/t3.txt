@@ -4,7 +4,7 @@ pads
 tappad 1
 wait 300
 pads
-tap GLO
+tap HOME
 wait 300
 expect ctrl 1
 pads

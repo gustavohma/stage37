@@ -22,7 +22,7 @@ wait 500
 shot 5.png
 expect main 4
 expect layer 7
-tap GLO
+tap HOME
 wait 300
 expect ctrl 1
 turn K1 5
@@ -35,7 +35,7 @@ wait 200
 keybed 12 up
 wait 300
 expect voices 0
-tap GLO
+tap HOME
 wait 300
 expect ctrl 0
 keybed 12 down 100

@@ -11,12 +11,16 @@
 #define APP_SPLASH                       /* a tela de abertura e nossa (app_splash, app.c) */
 void app_splash(void);
 #ifndef APP_VERSION
-#define APP_VERSION "1.0"
+#define APP_VERSION "1.1"
 #endif
 #define APP_BLOCK 256u
 #define APP_CANVAS_PX (240u * 92u)
 #define APP_OVERLOAD                     /* o audio passou de 90 % do tempo: solta a nota mais fraca */
 void app_overload(void);
+#if !defined(PLAT_HOST) && BOARD_SMK37
+#define APP_FAST                         /* 10 kHz, no temporizador: o proximo byte da saida MIDI OUT (app_fast, app.c) */
+void app_fast(void);
+#endif
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}

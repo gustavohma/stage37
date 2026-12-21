@@ -1,0 +1,31 @@
+master 2000
+wait 400
+tap KNOB_BANK
+wait 200
+expect edit 1
+turn SELECT 3
+wait 100
+expect eq1 3
+turn ALGO -5
+wait 100
+expect eq2 -5
+shot eq_b.png
+master 4095
+wait 200
+expect eq0 12
+turn K1 5
+wait 100
+tap KNOB_BANK
+wait 200
+expect edit 0
+turn SELECT 1
+wait 100
+expect eq1 3
+master 1000
+wait 3500
+shot eq_a.png
+tappad 9
+wait 300
+tap KNOB_BANK
+wait 3500
+shot eq_camada.png

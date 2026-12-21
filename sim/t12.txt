@@ -4,7 +4,7 @@ wait 200
 tap OCT+
 wait 200
 expect moct 1
-tap RIGHT
+tap KNOB_BANK
 wait 100
 tap OCT-
 wait 200
@@ -12,6 +12,9 @@ expect loct -1
 tappad 10
 wait 200
 expect loct 0
+tap KNOB_BANK
+wait 100
+expect edit 0
 turn ALGO 3
 wait 300
 expect transp 3

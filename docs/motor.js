@@ -26,6 +26,7 @@ class Palco extends AudioWorkletProcessor {
       case 'release': x.w_release(m[1]); break;
       case 'reverb2': x.w_reverb2(m[1], m[2]); break;
       case 'leslie': x.w_leslie(m[1]); break;
+      case 'eq': x.w_eq(m[1], m[2]); break;
       case 'mod': x.w_mod(m[1]); break;
       case 'bend': x.w_bend(m[1]); break;
       case 'sus': x.w_sus(m[1]); break;

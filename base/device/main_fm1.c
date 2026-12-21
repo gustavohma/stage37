@@ -126,6 +126,9 @@ void fm1_timer5_irq(void)
     if (fm1b_dbg.in_audio)
         fm1b_dbg.nested++;
     fm1_input_tick();
+#ifdef APP_FAST
+    app_fast();                                     /* Stage 37: every tick (10 kHz), a few instructions (a UART's next byte) */
+#endif
     /* 2 kHz: all USB SIE traffic lives here. This ISR now nests into the audio render (so the key
      * matrix keeps its rhythm, below); USB shares the MIDI queues with the audio ISR, so a poll that
      * falls inside the render waits for the first tick outside it, as it did before the nesting. */

@@ -1,0 +1,10 @@
+master 3600
+wait 400
+turn SELECT 1
+wait 200
+shot pagina2.png
+press GLO
+wait 300
+shot menu.png
+release GLO
+wait 100

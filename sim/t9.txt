@@ -5,9 +5,9 @@ wait 300
 keybed 5 up
 tappad 2
 wait 200
-tap GLO
+tap HOME
 wait 300
-tap GLO
+tap HOME
 wait 300
 turn K2 3
 wait 500

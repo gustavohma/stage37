@@ -8,7 +8,8 @@
   const TIPO = ['Piano calculado', 'FM (DX7)', 'Piano elétrico', 'Cordas', 'Órgão', 'Amostra', 'Sintetizador'];
   /* medido na compilacao de 17/12 (sim/compila.py --medir): o firmware tem 605 KB; o motor basico ocupa 182 KB.
    * O Rhodes e o orgao com Leslie sao pecas opcionais do firmware: so entram (e so gastam) se algum pad usar. */
-  const BANK_MAX = 408 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/basico.bin) */
+  const BANK_MAX = 398 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/basico.bin; 1.1: 409.936 B) */
+  const BANK_MAX_FM1 = 367 * 1024;             /* o mesmo no FM-1 (fw/fm1/basico.bin: 378.604 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
 
   const f32 = (...a) => new Uint8Array(new Float32Array(a).buffer);
@@ -276,6 +277,14 @@
       data: sampleBlob([z], { attack: 0.002, release: cai ? 0.25 : 0.35, velsens: 0.7, damp: cai ? 0.6 : 0 }), info: [z] };
   }
 
+  /* o fim do som ao soltar a tecla (release), escolhido no conversor: tau em segundos, so encurta; 0 = o do arquivo */
+  function comRelease(t, tau) {
+    if (!(tau > 0) || t.type !== T.SAMPLE) return t;
+    const d = t.data.slice(), v = new DataView(d.buffer);
+    v.setFloat32(8, Math.min(v.getFloat32(8, true), tau), true);
+    return Object.assign({}, t, { data: d });
+  }
+
   /* ---------------------------------------------------------------- SF2 */
   function sf2Parse(buf) {
     const d = new DataView(buf), u8 = new Uint8Array(buf), str = (o, n) => { let s = ''; for (let i = 0; i < n && u8[o + i]; i++) s += String.fromCharCode(u8[o + i]); return s; };
@@ -421,27 +430,56 @@
     for (let i = 0; i < n - 1 && i < s.length; i++) { const c = s.charCodeAt(i); b[i] = c < 256 ? c : 63; }
     return b;
   }
-  /* o mapa do modo controlador: 8 knobs e 4 faders (CC, canal 0..15) e 16 pads (modo 0 nota, 1 CC enquanto aperta, 2 CC liga/desliga) */
-  const ctlPadrao = () => ({ knobs: [74, 71, 73, 72, 70, 75, 76, 77].map((cc) => ({ cc, ch: 0 })), faders: [7, 11, 91, 93].map((cc) => ({ cc, ch: 0 })),
-    pads: Array.from({ length: 16 }, (_, i) => ({ mode: 0, num: 36 + (i < 8 ? i + 8 : i - 8), ch: 9, cor: 0, msb: -1, lsb: -1 })) });
+  /* o mapa do modo controlador, em 2 bancos: 16 knobs e 8 faders (CC, canal 0..15, min, max) e 32 pads (modo 0 Note,
+   * 1 Momentary, 2 Toggle, 3 Program, 4 Custom; v1/v2: solto/apertado ou desligado/ligado; hex: a mensagem do Custom);
+   * ped: o pedal (-1 o do teclado, 0 automatico, 1 normal, 2 invertido). Os padroes sao os do firmware (app.c) */
+  const KP = [74, 71, 73, 72, 70, 75, 76, 77, 102, 103, 104, 105, 106, 107, 108, 109], FP = [7, 11, 91, 93, 110, 111, 112, 113];
+  const padPadrao = (i) => { const b = i >> 4, j = i & 15; return { mode: 0, num: (b ? 52 : 36) + (j < 8 ? j + 8 : j - 8), ch: 9, cor: b ? 4 : 0, msb: -1, lsb: -1, v1: 0, v2: 127, hex: '' }; };
+  const ctlPadrao = () => ({ knobs: KP.map((cc) => ({ cc, ch: 0, lo: 0, hi: 127 })), faders: FP.map((cc) => ({ cc, ch: 0, lo: 0, hi: 127 })),
+    pads: Array.from({ length: 32 }, (_, i) => padPadrao(i)), ped: -1, toque: -1, rodas: { pch: -1, mch: -1, mcc: 1 }, exp: { cc: 11, ch: -1, lo: 0, hi: 127 } });   /* exp: o pedal de expressao (ped 3) */   /* toque: -1 o do teclado, 0 leve, 1 normal, 2 pesado, 3 fixo */   /* rodas: canal -1 = o das teclas */
+  /* a mensagem do Custom: pares hexadecimais ("F0 7F 7F 06 02 F7"), ate 16 bytes; null se nao der para ler */
+  function hexBytes(s) {
+    const t = String(s || '').replace(/0x/gi, '').replace(/[^0-9a-f]/gi, ' ').trim();
+    if (!t) return [];
+    const p = t.split(/\s+/).flatMap((x) => (x.length > 2 && x.length % 2 === 0 ? x.match(/../g) : [x]));
+    if (p.some((x) => x.length > 2) || p.length > 16) return null;
+    return p.map((x) => parseInt(x, 16));
+  }
+  const CTL_N = 900;
   /* as cores dos pads, na mesma ordem do firmware (PK_CORES em app.c) */
   const CORES = [['Verde', '#2ee670'], ['Vermelho', '#ff3b30'], ['Laranja', '#ff8a1f'], ['Amarelo', '#ffd21f'], ['Azul', '#3d6bff'], ['Ciano', '#22d8ff'], ['Roxo', '#a04bff'], ['Rosa', '#ff4fb0'], ['Branco', '#eefff2']];
   function ctlBlob(c, slots) {
-    const b = new Uint8Array(172).fill(255, 156);   /* "PKC3": palco.h diz o que e cada byte */
-    b.set([0x50, 0x4B, 0x43, 0x33]);
+    const b = new Uint8Array(CTL_N);                /* "PKC4": palco.h diz o que e cada byte */
+    b.fill(255, 156, 172);
+    b.set([0x50, 0x4B, 0x43, 0x34]);
     (slots || []).forEach((s, i) => { if (s && s.tone >= 0) b[156 + i * 2] = s.tone; if (s && s.rev >= 0) b[157 + i * 2] = s.rev; });   /* padrao de fabrica de cada timbre */
-    c.knobs.forEach((k, i) => { b[4 + i * 2] = k.cc & 127; b[5 + i * 2] = k.ch & 15; });
-    c.faders.forEach((k, i) => { b[20 + i * 2] = k.cc & 127; b[21 + i * 2] = k.ch & 15; });
-    c.pads.forEach((p, i) => {
-      b[28 + i * 4] = p.mode; b[29 + i * 4] = p.num & 127; b[30 + i * 4] = p.ch & 15; b[31 + i * 4] = p.cor | 0;
-      b[92 + i * 4] = p.msb >= 0 ? p.msb & 127 : 255; b[93 + i * 4] = p.lsb >= 0 ? p.lsb & 127 : 255;
+    c.knobs.forEach((k, i) => {
+      const s = i >> 3, j = (i & 7) * 2;
+      b[(s ? 196 : 4) + j] = k.cc & 127; b[(s ? 197 : 5) + j] = k.ch & 15; b[(s ? 212 : 172) + j] = k.lo & 127; b[(s ? 213 : 173) + j] = k.hi & 127;
     });
+    c.faders.forEach((k, i) => {
+      const s = i >> 2, j = (i & 3) * 2;
+      b[(s ? 228 : 20) + j] = k.cc & 127; b[(s ? 229 : 21) + j] = k.ch & 15; b[(s ? 236 : 188) + j] = k.lo & 127; b[(s ? 237 : 189) + j] = k.hi & 127;
+    });
+    c.pads.forEach((p, i) => {
+      const s = i >> 4, j = (i & 15) * 4, a = (s ? 244 : 28) + j, x = (s ? 308 : 92) + j;
+      b[a] = p.mode; b[a + 1] = p.num & 127; b[a + 2] = p.ch & 15; b[a + 3] = p.cor | 0;
+      if (p.mode === 3) { b[x] = p.msb >= 0 ? p.msb & 127 : 255; b[x + 1] = p.lsb >= 0 ? p.lsb & 127 : 255; }
+      else { b[x] = p.v1 & 127; b[x + 1] = p.v2 & 127; }
+      if (p.mode === 4) { const h = hexBytes(p.hex) || []; b[x + 2] = h.length; b.set(h, 372 + i * 16); }
+    });
+    b[884] = c.ped >= 0 && c.ped <= 3 ? c.ped : 255;
+    const ex = c.exp || { cc: 11, ch: -1, lo: 0, hi: 127 };
+    b[889] = ex.cc & 127; b[890] = ex.ch >= 0 && ex.ch <= 15 ? ex.ch : 255; b[891] = ex.lo & 127; b[892] = ex.hi & 127;
+    const r = c.rodas || {};
+    b[885] = r.pch >= 0 && r.pch <= 15 ? r.pch : 255; b[886] = r.mch >= 0 && r.mch <= 15 ? r.mch : 255; b[887] = r.mcc >= 0 && r.mcc <= 127 ? r.mcc : 1;
+    b[888] = c.toque >= 0 && c.toque <= 3 ? c.toque : 255;
     return b;
   }
   function buildBank(slots, ctl, cores) {   /* slots: 8 timbres ou null; ctl: o mapa do controlador (so no arquivo que vai para o teclado) */
     let off = 400;
     const offs = slots.map((s) => { if (!s) return 0; const o = off; off += (s.data.length + 3) & ~3; return o; });
-    const b = new Uint8Array(off + (ctl ? 172 : 0)), v = new DataView(b.buffer);
+    const b = new Uint8Array(off + (ctl ? CTL_N : 0)), v = new DataView(b.buffer);
     v.setUint32(0, 0x31424C50, true); v.setUint32(4, b.length, true); v.setUint32(8, 1, true);
     if (ctl) { v.setUint32(12, off, true); b.set(ctlBlob(ctl, slots), off); }
     for (let i = 0; i < 8; i++) {
@@ -456,7 +494,7 @@
     return b;
   }
   const motorOf = (slots) => Object.keys(MOTOR).reduce((n, t) => n + (slots.some((s) => s && s.type === +t) ? MOTOR[t] : 0), 0);
-  const sizeOf = (slots) => 400 + 172 + motorOf(slots) + slots.reduce((n, s) => n + (s ? (s.data.length + 3) & ~3 : 0), 0);
+  const sizeOf = (slots) => 400 + CTL_N + motorOf(slots) + slots.reduce((n, s) => n + (s ? (s.data.length + 3) & ~3 : 0), 0);
 
   /* ---------------------------------------------------------------- a biblioteca que ja vem */
   const env = (r1, r2, r3, r4, l1, l2, l3, l4) => ({ r: [r1, r2, r3, r4], l: [l1, l2, l3, l4] });
@@ -566,7 +604,7 @@
   }
   const PADRAO = ['PIANO', 'DX PIANO', 'ENSEMBLE', 'PAD LOW', 'JAZZ B3', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];
 
-  const api = { T, FX, TIPO, BANK_MAX, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES,
+  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

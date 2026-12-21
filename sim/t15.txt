@@ -1,0 +1,114 @@
+master 3600
+wait 400
+expect kmask 1
+tap HOME
+wait 300
+expect ctrl 1
+expect pbank 0
+out
+keybed 5 down 100
+wait 100
+keybed 5 up
+wait 100
+expect_out USB 80 35 00
+expect trs 2
+shot ctl_a.png
+press GLO
+wait 200
+expect menu 1
+keybed 2 down 100
+wait 60
+keybed 2 up
+wait 200
+expect kmask 4
+shot menu.png
+keybed 0 down 100
+wait 60
+keybed 2 down 100
+wait 60
+keybed 2 up
+keybed 5 down 100
+wait 60
+keybed 5 up
+keybed 0 up
+wait 200
+expect kmask 37
+turn ALGO 1
+wait 100
+expect ped 1
+shot menu_ped.png
+release GLO
+wait 200
+expect menu 0
+out
+keybed 7 down 100
+wait 100
+keybed 7 up
+wait 100
+expect_out USB 80 37 00
+expect_out USB 82 37 00
+expect_out USB 85 37 00
+press GLO
+wait 100
+turn K2 1
+wait 100
+expect kmask 2
+turn ALGO -1
+wait 100
+expect ped 0
+release GLO
+wait 200
+out
+pedal 1023
+wait 300
+pedal 100
+wait 500
+expect_out USB B1 40 7F
+pedal 1023
+wait 500
+expect_out USB B1 40 00
+tap KNOB_BANK
+wait 100
+expect kbank 1
+expect fbank 0
+out
+turn K1 3
+wait 100
+expect_out USB B0 66 46
+tap FADER_BANK
+wait 100
+expect fbank 1
+out
+fader 0 100
+wait 100
+fader 0 50
+wait 100
+expect_out USB B0 6E 32
+press KNOB_BANK
+press FADER_BANK
+wait 100
+release KNOB_BANK
+release FADER_BANK
+wait 100
+expect pbank 1
+expect kbank 1
+expect fbank 1
+shot ctl_b.png
+out
+tappad 8
+wait 100
+expect_out USB 99 34 64
+tap FX
+wait 600
+expect_out USB BF 78 00
+tap HOME
+wait 300
+expect ctrl 0
+expect kmask 2
+out
+keybed 5 down 100
+wait 100
+keybed 5 up
+wait 100
+expect_out USB 81 35 00
+shot fim.png

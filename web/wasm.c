@@ -23,8 +23,11 @@ void EX(w_tone)(int s, float v) { pk_tone(s, v); }
 void EX(w_fx)(int s, float v) { pk_fx(s, v); }
 void EX(w_reverb)(float v) { pk_reverb(v); }
 void EX(w_release)(float v) { pk_release(v); }
+void EX(w_rel)(int s, float v) { pk_rel(s, v); }
+void EX(w_atk)(int s, float v) { pk_atk(s, v); }
 void EX(w_reverb2)(int p, float v) { pk_reverb2(p, v); }
 void EX(w_leslie)(int f) { pk_leslie(f); }
+void EX(w_eq)(int b, int db) { pk_eq(b, db); }
 void EX(w_mod)(float v) { pk_mod(v); }
 void EX(w_bend)(float s) { pk_bend(s); }
 void EX(w_sus)(int on) { pk_sustain(on); }

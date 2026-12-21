@@ -1,0 +1,10 @@
+wait 300
+batt 620
+wait 1500
+shot b4.png
+batt 540
+wait 5000
+shot b2.png
+batt 500
+wait 5000
+shot b1.png

@@ -7,7 +7,8 @@ usb_product = "Stage 37 SMK-37"
 words = "words.tsv"
 ble = false
 o2 = ["dsp/palco.c"]
-vendored = ["dsp/gpl/frodhes"]
+# hal/: o driver da saida MIDI OUT (UART1), de terceiros e GPL-3.0-only; por isso fica aqui, e nao na BSP (MPL-2.0)
+vendored = ["dsp/gpl/frodhes", "hal"]
 gen = ["tools/gen_tela.py {gen}"]
 tagline = "ate 8 timbres, layer e modo controlador"
 repo = ""

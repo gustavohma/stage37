@@ -116,6 +116,7 @@ uint64_t plat_keybed(void)
 uint64_t plat_keybed_hits(void) { return smk_keybed_edges(); }
 int plat_keybed_vel(int k) { return k >= 0 && k < (int)FM1_NKEY ? fm1_in.key_vel[k] : 0; }
 int plat_pedal_raw(void) { return fm1_in.pedal; }
+int plat_battery_raw(void) { return fm1_in.batt; }
 void plat_smk_pads(int layout)
 {
     smk_pad_grid = (uint8_t)(layout != SMK_PADS_PIANO);

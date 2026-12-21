@@ -168,7 +168,33 @@
   #ctlpanel input { width:52px; }
   #ctlpanel .par { display:inline-flex; gap:5px; align-items:center; }
   #ctlpanel select.cor { color:#04120a; font-weight:700; width:86px; }
-  #ctlpanel .gr.pads { grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:10px 14px; }
+  #ctl_bancos { gap:8px; margin:14px 0 10px; }
+  #ctl_bancos .sub { margin-left:8px; }
+  #ctl_bancos .mini.on { background:var(--verde); color:#04120a; border-color:var(--verde); }
+  #ctlpanel .ms { display:grid; grid-template-columns:1.4fr 1fr; gap:14px; margin:6px 0 18px; }
+  #ctlpanel .msq { background:var(--fundo); border:1px solid var(--linha); border-radius:12px; padding:16px 18px; }
+  #ctlpanel .msq h4 { margin:0 0 12px; font-size:18px; color:var(--branco); }
+  #ctlpanel .msq h4 .sub { font-weight:400; font-size:13px; margin-left:6px; }
+  #ctlpanel .cmps { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:12px; }
+  #ctlpanel .cmp { display:flex; flex-direction:column; gap:5px; font-size:13px; }
+  #ctlpanel .cmp > span { color:var(--texto); }
+  #ctlpanel .cmp em { font-style:normal; font-size:12px; color:var(--fraco, #8a9a90); }
+  #ctlpanel .cmp em.erro { color:#ff7a6b; }
+  #ctlpanel .cmp.largo { grid-column:1 / -1; }
+  #ctlpanel .cmp input, #ctlpanel .cmp select { width:100%; padding:7px 8px; font-size:14px; box-sizing:border-box; }
+  #ctlpanel .cmp input[type=text] { font-family:ui-monospace, Consolas, monospace; letter-spacing:.5px; }
+  #ctlpanel .cores { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:14px; }
+  #ctlpanel .cores .sub { margin-right:6px; }
+  #ctlpanel .cores .cor { width:26px; height:26px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; }
+  #ctlpanel .cores .cor.on { border-color:var(--branco); box-shadow:0 0 0 2px var(--fundo) inset; }
+  #ctlpanel .glob .sub { font-size:13px; margin:12px 0 0; }
+  #ctlpanel .glob > .cmp + .cmp { margin-top:16px; }
+  #ctl_exp .cmps { margin-top:14px; }
+  #smk.ctrl .dp, #smk.ctrl .kn, #smk.ctrl .fd { cursor:pointer; }
+  #smk.ctrl .dp.sel { outline:2px solid var(--branco); outline-offset:2px; }
+  #smk.ctrl .kn.sel u, #smk.ctrl .fd.sel u, #smk.ctrl .roda.sel { outline:2px solid var(--verde); outline-offset:3px; }
+  #smk.ctrl .roda { cursor:pointer; }
+  @media (max-width:760px) { #ctlpanel .ms { grid-template-columns:1fr; } }
   #corpad { align-items:center; gap:6px; margin:8px 0 2px; min-height:26px; }
   button.cor { width:22px; height:22px; padding:0; border-radius:50%; border:2px solid transparent; cursor:pointer; }
   button.cor.on { border-color:#fff; box-shadow:0 0 0 2px var(--fundo), 0 0 0 4px #fff; }
@@ -214,6 +240,10 @@
   .cards > div { padding:24px; border:1px solid var(--linha); border-radius:16px; }
   .cards b { font-size:18px; }
   .cards p { font-size:15.5px; line-height:1.6; margin-top:8px; }
+  .atualiza { border:1px solid var(--verde, #3ddc84); border-radius:16px; padding:22px 24px; margin:8px 0 30px; }
+  .atualiza b { color:var(--branco); font-size:19px; }
+  .atualiza p { font-size:15.5px; line-height:1.6; margin-top:8px; }
+  .atualiza .linha { margin-top:14px; }
   .aviso { background:#2a2110; border:1px solid #5a4416; color:#ffe2ad; border-radius:12px; padding:14px 18px; font-size:15px; line-height:1.6; max-width:none; }
   .passo { background:var(--carta); border:1px solid var(--linha); border-radius:16px; padding:28px 30px; margin:20px 0; }
   .passo > h3 { margin:0 0 14px; font-size:22px; display:flex; gap:14px; align-items:center; }
@@ -284,7 +314,7 @@
 <body>
 <main>
   <header class="topo">
-    <a class="logo" href="#inicio"><b>STAGE 37</b> <small>v1.0</small></a>
+    <a class="logo" href="#inicio"><b>STAGE 37</b> <small>v1.1</small></a>
     <nav id="abas"><a href="#inicio">Início</a><a href="#instalar">Instalar</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#manual">Manual</a><a href="#sobre">Sobre</a></nav>
     <div class="som"><button class="forte" id="ligar">Conectar teclado</button><div class="status" id="status">Nenhum teclado conectado</div></div>
   </header>
@@ -297,16 +327,23 @@
       <div class="linha"><a class="botao forte grande" href="#instalar">Instalar no meu teclado</a><a class="botao grande" href="#timbres">Ouvir os timbres</a></div>
       <p class="sub" style="margin-top:18px">A primeira instalação precisa do firmware original V016 da M-VAVE. A aba Instalar confere isso para você.</p>
     </div>
+    <div class="atualiza">
+      <b>Já usa o Stage 37? Atualize para a 1.1</b>
+      <p>Se você montou os seus timbres neste mesmo celular ou computador, eles já estão aqui. É só conectar o teclado e enviar de novo: o que você salvou no teclado (volume, reverb, release e oitava de cada timbre) continua lá.</p>
+      <p>Trocou de aparelho ou de navegador? Abra o seu arquivo .stage37 ou escolha os timbres de novo na aba Timbres. O site não consegue ler os timbres de dentro do teclado.</p>
+      <div class="linha"><button id="atuvai" class="forte">Atualizar com os meus timbres</button><button id="atuabre">Abrir meu arquivo .stage37</button></div>
+      <p class="sub noteclado"></p>
+    </div>
     <p class="olho">O que vem nele</p>
     <div class="cards">
       <div><b>8 timbres nos pads</b><p>Piano, pianos elétricos e DX, órgão com Leslie, strings, pads, solos de synth, flauta, marimba e mais. Aperte o pad e toque.</p></div>
-      <div><b>Layer</b><p>Os pads de baixo somam um segundo timbre ao primeiro. Volume, cutoff, reverb e oitava separados para cada camada.</p></div>
-      <div><b>Modo controlador</b><p>O botão GLOBE transforma o teclado em controlador MIDI por USB: você define o que cada knob, fader e pad manda.</p></div>
+      <div><b>Layer</b><p>Os pads de baixo somam um segundo timbre ao primeiro. Volume, brilho, reverb e oitava separados para cada camada.</p></div>
+      <div><b>Modo controlador</b><p>O botão PATCH transforma o teclado em controlador MIDI (USB e MIDI OUT), com dois bancos de knobs, faders e pads.</p></div>
       <div><b>Do seu jeito</b><p>Traga timbres de DX7 (.syx), SoundFont (.sf2) ou de um áudio, escolha a cor de cada pad e salve configurações diferentes para cada show.</p></div>
       <div><b>Ouça antes</b><p>O som desta página é o mesmo motor que roda dentro do teclado. Dá para tocar pelo computador ou com o próprio SMK-37 ligado no USB.</p></div>
       <div><b>Aberto e gratuito</b><p>Software livre (GPL-3.0), feito sobre o trabalho de outros projetos abertos. Os créditos estão na aba Sobre.</p></div>
     </div>
-    <p class="aviso">Firmware não oficial, sem ligação com a M-VAVE. As versões do SMK-37 Elite e do MKE-P37 são novas e ainda estão em teste. Esta é a versão 1.0: em layer, as combinações mais pesadas (como órgão com piano) ainda podem dar pequenos estalos.</p>
+    <p class="aviso">Firmware não oficial, sem ligação com a M-VAVE. As versões do SMK-37 Elite e do MKE-P37 são novas e ainda estão em teste. Esta é a versão 1.1: em layer, as combinações mais pesadas (como órgão com piano) ainda podem dar pequenos estalos.</p>
   </section>
 
   <div data-aba="timbres controlador">
@@ -318,7 +355,7 @@
   <div data-aba="controlador">
     <p class="olho">Controlador</p>
     <h1 class="titulo">Modo controlador</h1>
-    <p class="lead">Defina o que cada pad, knob e fader manda por MIDI quando o botão GLOBE está ligado. O mapa vai junto na instalação.</p>
+    <p class="lead">Defina o que cada pad, knob e fader manda por MIDI no modo controlador (botão PATCH). O mapa vai junto na instalação.</p>
   </div>
   <div class="linha" style="margin:0 0 20px"><label class="modelobox">Meu teclado: <select class="modelo"><option value="pro">SMK-37 Pro</option><option value="elite">SMK-37 Elite</option><option value="mke">MKE-P37</option></select></label><span class="sub modelonota"></span></div>
   <div class="pads" id="pads" style="display:none"></div>
@@ -349,15 +386,29 @@
   </details>
   <div id="ctlpanel">
     <div class="linha" style="justify-content:space-between"><h3>O que cada controle manda</h3><button class="mini" id="ctlpad">Voltar ao padrão</button></div>
-    <p class="sub">No teclado, o botão GLOBE entra e sai deste modo. O som interno fica mudo e as teclas mandam notas no canal 1.</p>
+    <p class="sub">Clique em um pad, knob, fader ou nas rodas de pitch e modulation no desenho e ajuste aqui, como no Midi Suite. No teclado, o botão <b>PATCH</b> entra e sai deste modo; o som interno fica mudo e o teclado manda MIDI pelo USB e pelo MIDI OUT.</p>
+    <div class="linha" id="ctl_bancos"></div>
+    <div class="ms">
+      <div class="msq" id="ctl_ed"></div>
+      <div class="msq glob">
+        <h4>Glob</h4>
+        <label class="cmp largo"><span>Sensibilidade das teclas (velocity)</span><select id="ctl_toque" data-f="toque"><option value="-1">O que estiver no teclado</option><option value="0">Leve</option><option value="1">Normal</option><option value="2">Pesado</option><option value="3">Fixo (sempre a mesma força)</option></select>
+          <em>Vale para o som interno e para o MIDI que as teclas mandam. No teclado: segure GLOBE e gire o K4.</em></label>
+        <label class="cmp largo"><span>Pedal</span><select id="ctl_ped" data-f="ped"><option value="-1">O que estiver no teclado</option><option value="0">Automático</option><option value="1">Normal</option><option value="2">Invertido</option><option value="3">Expressão</option></select>
+          <em>Automático, Normal e Invertido são para pedal de sustain: o automático aprende o pedal ao ligar (deixe o pé fora dele); se o sustain funcionar ao contrário, escolha Normal ou Invertido. Expressão é para pedal de volume/expressão. No teclado: segure GLOBE e gire o K7.</em></label>
+        <div id="ctl_exp"></div>
+        <p class="sub">Canal das teclas: no teclado, segure <b>GLOBE</b> e toque uma das 16 primeiras teclas (canal 1 a 16). Segurando uma, toque outras para mandar em vários canais juntos.</p>
+        <p class="sub">No teclado, <b>KNOB BANK</b> e <b>FADER BANK</b> trocam o banco dos knobs e dos faders. Os dois juntos trocam o banco dos pads.</p>
+      </div>
+    </div>
     <details class="dobra" style="background:var(--fundo)">
       <summary>Os tipos de pad</summary>
       <div class="dentro"><ul class="lista">
-        <li><b>Note:</b> manda a nota.</li>
-        <li><b>CC Momentary:</b> manda 127 ao apertar e 0 ao soltar.</li>
-        <li><b>CC Toggle:</b> alterna entre 127 e 0 a cada toque.</li>
-        <li><b>Program Change:</b> manda o número do programa (1 a 128) e, se você preencher, o banco antes dele (MSB e LSB; em branco não manda).</li>
-        <li>A cor é a da luz do pad neste modo.</li>
+        <li><b>Note:</b> manda a nota enquanto você segura.</li>
+        <li><b>Momentary:</b> manda o valor "Apertado" ao apertar e o "Solto" ao soltar (127 e 0, se você não mudar).</li>
+        <li><b>Toggle:</b> um toque manda o valor "Ligado", o outro manda o "Desligado". Bom para armar timbres num app ou segurar o sustain (CC 64).</li>
+        <li><b>Program:</b> manda o número do programa (1 a 128) e, se você preencher, o banco antes dele (MSB e LSB; em branco não manda).</li>
+        <li><b>Custom:</b> manda a mensagem que você escrever em hexadecimal, até 16 bytes (por exemplo um SysEx: F0 7F 7F 06 02 F7).</li>
       </ul></div>
     </details>
     <p class="rotulo">Seus mapas</p>
@@ -368,14 +419,11 @@
       <input type="file" id="f_mapa" style="display:none">
     </div>
     <p class="sub">Salve um mapa para cada teclado, módulo ou programa que você controla. O mapa que estiver aqui na hora de instalar é o que vai para o teclado.</p>
-    <p class="rotulo">Pads (em cima 1 a 8, embaixo 9 a 16)</p><div class="gr pads" id="ctl_p"></div>
-    <p class="rotulo">Knobs (o knob 5 não manda MIDI)</p><div class="gr" id="ctl_k"></div>
-    <p class="rotulo">Faders</p><div class="gr" id="ctl_f"></div>
     <div class="linha" style="margin-top:26px"><button class="forte grande enviar">Enviar para o teclado</button><span class="sub noteclado"></span></div>
   </div>
   <div class="ctl" data-aba="timbres">
-    <label>Cutoff 1 <input type="range" id="c_tone" min="0" max="100" value="50"></label>
-    <label id="l_tone2">Cutoff do layer <input type="range" id="c_tone2" min="0" max="100" value="50"></label>
+    <label>Brilho <input type="range" id="c_tone" min="0" max="100" value="50"></label>
+    <label id="l_tone2">Brilho do layer <input type="range" id="c_tone2" min="0" max="100" value="50"></label>
     <label id="l_rel">Release do piano <input type="range" id="c_rel" min="0" max="100" value="25"></label>
     <label><span id="fxnome">Efeito</span> <input type="range" id="c_fx" min="0" max="100" value="50"></label>
     <label>Reverb 1 <input type="range" id="c_rev" min="0" max="100" value="30"></label>
@@ -412,6 +460,8 @@
         <input type="range" id="sf2kb" min="20" max="415" step="5" value="120" style="width:100%">
         <div class="barra mem"><i id="sf2uso"></i><i id="sf2novo"></i></div>
         <div class="sub" id="sf2mem"></div>
+        <div class="sub" style="margin-top:10px">Fim do som ao soltar a tecla:</div>
+        <div class="tam fim" id="sf2fim"><button data-t="0" class="on">Como no SF2</button><button data-t="0.06">Médio</button><button data-t="0.025">Curto</button></div>
         <div class="linha" style="margin-top:8px"><button id="sf2conv" class="forte">Converter</button><button id="sf2max">Usar todo o espaço livre</button></div>
       </div>
     </div>
@@ -419,6 +469,8 @@
       <b>Áudio (.wav, .mp3)</b>
       <p class="sub">Uma nota gravada vira um timbre. O site descobre a nota e cria a repetição do som.</p>
       <label class="sub">Tamanho: <b id="aukbt">40 KB</b><br><input type="range" id="aukb" min="10" max="150" value="40" style="width:100%"></label>
+      <div class="sub">Fim do som ao soltar a tecla:</div>
+      <div class="tam fim" id="aufim"><button data-t="0" class="on">Normal</button><button data-t="0.06">Médio</button><button data-t="0.025">Curto</button></div>
       <input type="file" id="f_au" accept="audio/*,.wav,.mp3,.flac,.ogg">
     </div>
   </div>
@@ -433,7 +485,7 @@
     <input type="file" id="f_cfg" style="display:none">
   </div>
 
-  <h2>Enviar para o teclado</h2>
+  <h2 id="envtitulo">Enviar para o teclado</h2>
   <p class="sub">Ligue o <span class="nm">SMK-37 Pro</span> pelo cabo USB e envie. O site grava o Stage 37 com estes timbres, as cores e o mapa do controlador.</p>
   <div class="passo">
     <div class="cuidado"><b>Durante a gravação, não mexa no cabo e não desligue o seu <span class="nm0">SMK-37</span>.</b> Leva alguns minutos e o teclado reinicia sozinho.</div>
@@ -498,8 +550,8 @@
       <div class="dentro">
         <h4>Parou logo no começo, em “Entrando no modo de atualização”</h4>
         <p class="sub">O motivo mais comum é o teclado não estar no V016: clique em <b>Ver a versão do meu teclado</b>, no passo 1. Se estiver com V013 ou V015, desligue e ligue o teclado, coloque o V016 e instale de novo.</p>
-        <h4>O navegador inteiro congelou nesse mesmo ponto</h4>
-        <p class="sub">Acontece em alguns computadores com Windows quando o firmware da M-VAVE reinicia para o modo de atualização. Feche o navegador pelo Gerenciador de Tarefas, abra o site de novo e clique em Instalar outra vez: o teclado fica esperando e a instalação segue. A página de ajuda do genkigenki indica, para evitar isso no Chrome, abrir <b>chrome://flags/#use-winrt-midi-api</b>, pôr em <b>Enabled</b> e reiniciar o navegador.</p>
+        <h4>O navegador travou durante a instalação</h4>
+        <p class="sub">Acontece em alguns computadores com Windows quando o firmware da M-VAVE reinicia para o modo de atualização. <b>Não desconecte o cabo e não desligue o seu <span class="nm0">SMK-37</span>.</b> Aperte Ctrl + Alt + Del, abra o Gerenciador de Tarefas, finalize a tarefa do Google Chrome, abra o site de novo e clique em Instalar outra vez: o teclado fica esperando e a instalação continua. A página de ajuda do genkigenki indica, para evitar isso no Chrome, abrir <b>chrome://flags/#use-winrt-midi-api</b>, pôr em <b>Enabled</b> e reiniciar o navegador.</p>
         <h4>Parou no meio da gravação</h4>
         <p class="sub">Cabo, energia ou aba fechada. Ligue o cabo de novo e clique em Instalar outra vez: ela continua de onde parou.</p>
         <h4>O visor mostra SEM TIMBRES: INSTALE PELO SITE</h4>
@@ -550,23 +602,31 @@
     <table class="tab">
       <tr><td>Pads de cima (1 a 8)</td><td>Escolhem o timbre.</td></tr>
       <tr><td>Pads de baixo</td><td>Ligam o layer: somam aquele timbre ao principal. Apertar de novo desliga.</td></tr>
-      <tr><td>Segurar o pad do timbre por 3 segundos</td><td>Salva os ajustes daquele timbre (cutoff, efeito, reverb, release, oitava e volume). O visor mostra AJUSTES SALVOS.</td></tr>
+      <tr><td>Segurar o pad do timbre por 3 segundos</td><td>Salva os ajustes daquele timbre (brilho, ataque, efeito, reverb, release, oitava e volume). O visor mostra AJUSTES SALVOS.</td></tr>
       <tr><td>Segurar as duas setas por 3 segundos</td><td>Apaga o que foi salvo no timbre atual e ele volta ao padrão de fábrica.</td></tr>
     </table>
     <p class="sub">Sem salvar, cada timbre volta ao padrão de fábrica toda vez que você troca de timbre. Ao desligar e ligar, o teclado volta como estava.</p>
     </div>
     <div class="passo"><h3>Knobs</h3>
     <table class="tab">
-      <tr><td>Knob 1</td><td>Cutoff (brilho) do timbre principal.</td></tr>
-      <tr><td>Knob 2</td><td>Cutoff do layer.</td></tr>
-      <tr><td>Knob 3</td><td>Release do piano (quanto a nota demora para sumir).</td></tr>
+      <tr><td>Knob 1</td><td>Brilho do timbre.</td></tr>
+      <tr><td>Knob 2</td><td>Ataque: de imediato a uma entrada lenta (não vale para o órgão e o Rhodes).</td></tr>
+      <tr><td>Knob 3</td><td>Release: quanto a nota demora para sumir depois que você solta (não vale para o órgão).</td></tr>
       <tr><td>Knob 4</td><td>Efeito do timbre: Chorus, Tremolo, Leslie ou Abertura, conforme o timbre.</td></tr>
       <tr><td>Knob 5</td><td>Tamanho da sala do reverb, de sala curta a catedral. Só muda depois que você mexe nele.</td></tr>
-      <tr><td>Knob 6</td><td>Toque: a sensibilidade das teclas (leve, normal, pesado ou fixo).</td></tr>
+      <tr><td>Knob 6</td><td>Sensibilidade das teclas (velocity): leve, normal, pesado ou fixo.</td></tr>
       <tr><td>Knob 7</td><td>Transpose, de −12 a +12 semitons. O visor mostra TOM enquanto estiver ligado.</td></tr>
       <tr><td>Knob 8</td><td>Volume master.</td></tr>
     </table>
-    <p class="sub">A tela mostra os knobs 1 a 4. O botão <b>KNOB BANK</b> troca para os knobs 5 a 8, e de volta. Mexer em um knob que não está na tela mostra o valor dele na faixa de cima.</p>
+    <p class="sub">Essa é a lista do banco A. O botão <b>KNOB BANK</b> passa para o banco B (o botão fica aceso) e de volta:</p>
+    <table class="tab">
+      <tr><td>Knobs 1 a 4</td><td>Brilho, ataque, release e efeito do layer. Sem layer ligado, ficam apagados.</td></tr>
+      <tr><td>Knob 5</td><td>Grave do equalizador, de −12 a +12 dB. Só muda depois que você mexe nele.</td></tr>
+      <tr><td>Knob 6</td><td>Médio do equalizador, de −12 a +12 dB.</td></tr>
+      <tr><td>Knob 7</td><td>Agudo do equalizador, de −12 a +12 dB.</td></tr>
+      <tr><td>Knob 8</td><td>Volume master, igual ao banco A.</td></tr>
+    </table>
+    <p class="sub">O equalizador vale para o som todo (timbre e layer juntos), como o de uma mesa de som, e fica guardado quando você desliga o teclado. Mexer nos knobs 5 a 8 mostra os valores deles na tela por 3 segundos.</p>
     </div>
     <div class="passo"><h3>Faders</h3>
     <table class="tab">
@@ -578,12 +638,13 @@
     </div>
     <div class="passo"><h3>Botões</h3>
     <table class="tab">
-      <tr><td>Setas &lt; e &gt;</td><td>Com layer ligado, escolhem qual camada o knob 4 (efeito) e os botões de oitava ajustam.</td></tr>
-      <tr><td>OCTAVE − e +</td><td>Oitava só da camada escolhida pelas setas (de −2 a +2); o botão fica aceso enquanto a oitava estiver alterada. Todo timbre vem na oitava normal: para um timbre abrir sempre em outra oitava, ajuste e segure o pad dele por 3 segundos. No modo controlador, a oitava das teclas.</td></tr>
-      <tr><td>KNOB BANK</td><td>Troca o que a tela mostra: knobs 1 a 4 ou knobs 5 a 8.</td></tr>
-      <tr><td>GLOBE</td><td>Entra e sai do modo controlador.</td></tr>
+      <tr><td>Setas &lt; e &gt;</td><td>Segurando as duas por 3 segundos, o timbre volta ao de fábrica.</td></tr>
+      <tr><td>OCTAVE − e +</td><td>Oitava só da camada escolhida pelo KNOB BANK (de −2 a +2); o botão fica aceso enquanto a oitava estiver alterada. Todo timbre vem na oitava normal: para um timbre abrir sempre em outra oitava, ajuste e segure o pad dele por 3 segundos. No modo controlador, a oitava das teclas.</td></tr>
+      <tr><td>KNOB BANK</td><td>Banco A (o timbre) ou banco B (o layer nos knobs 1 a 4 e o equalizador nos knobs 5 a 7).</td></tr>
+      <tr><td>PATCH</td><td>Entra e sai do modo controlador.</td></tr>
+      <tr><td>GLOBE (segurar)</td><td>Ajustes: K2 canal das teclas (ou as teclas 1 a 16), K4 sensibilidade das teclas (velocity), K7 pedal (sustain automático, normal ou invertido, ou pedal de expressão). A tela mostra também a carga do processador.</td></tr>
+      <tr><td>FX</td><td>Pânico: solta todas as notas presas.</td></tr>
       <tr><td>NOTE REPEAT</td><td>Leslie do órgão: lento ou rápido.</td></tr>
-      <tr><td>PATCH</td><td>Mostra no visor a carga do processador, as notas soando e as falhas de som.</td></tr>
       <tr><td>Roda de modulação</td><td>Vibrato. Nos pads e strings, também abre o filtro.</td></tr>
     </table>
     </div>
@@ -592,7 +653,7 @@
     <p class="sub">O layer soma dois timbres, e isso dobra o trabalho do processador do teclado. Piano com strings, pads ou flauta toca bem. O <b>órgão com Leslie</b> é o timbre mais pesado: sozinho vai tranquilo, mas somado a piano ou DX, com acordes cheios ou pedal, pode dar pequenos estalos. Nesses casos, toque menos notas ao mesmo tempo ou use o órgão sozinho.</p>
     </div>
     <div class="passo"><h3>Modo controlador</h3>
-    <p class="sub">O som interno fica mudo e o teclado manda MIDI por USB. As teclas mandam notas no canal 1. Cada pad pode mandar nota, CC enquanto aperta, CC liga/desliga ou Program Change (com banco MSB e LSB, se você quiser), e tem a sua cor. Knobs e faders mandam o CC que você escolher na aba Controlador.</p>
+    <p class="sub">O botão PATCH entra e sai. O som interno fica mudo e o teclado manda MIDI pelo USB e pelo MIDI OUT. São dois bancos: <b>KNOB BANK</b> troca os knobs 1 a 8 pelos 9 a 16, <b>FADER BANK</b> troca os faders 1 a 4 pelos 5 a 8, e os dois juntos trocam os pads 1 a 16 pelos 17 a 32 (os botões ficam acesos no banco 2). Cada pad pode ser Note, Momentary, Toggle, Program ou Custom, com os valores e a cor que você escolher na aba Controlador; knobs e faders mandam o CC que você escolher, na faixa de mínimo e máximo. O canal das teclas se escolhe segurando GLOBE e tocando uma das 16 primeiras teclas.</p>
     </div>
   </section>
 
@@ -601,6 +662,16 @@
     <h1 class="titulo">Sobre o Stage 37</h1>
     <p class="lead">Criado por <b>William Teclado</b> (@williamteclado), músico e criador de conteúdo sobre teclados, para ter no SMK-37 os timbres que um tecladista usa no palco.</p>
     <p class="sub">Achou um problema ou tem uma ideia? Fale com o William pelos canais @williamteclado ou abra um relato no <a href="https://github.com/williamteclado/stage37/issues" target="_blank" rel="noopener">GitHub do projeto</a>.</p>
+    <h2>Versão 1.1</h2>
+    <p class="sub">O que mudou desde a 1.0:</p>
+    <div class="passo"><table class="tab">
+      <tr><td>Knobs</td><td>Os knobs 1 a 4 ajustam brilho, ataque, release e efeito do timbre. Com o KNOB BANK aceso, ajustam o layer. O release agora vale para todos os timbres, e não só para o piano.</td></tr>
+      <tr><td>Equalizador</td><td>Grave, médio e agudo do som todo nos knobs 5, 6 e 7, com o KNOB BANK aceso.</td></tr>
+      <tr><td>Modo controlador</td><td>O botão PATCH entra e sai. Dois bancos de knobs, faders e pads (32 pads), pads do tipo Note, Momentary, Toggle, Program ou Custom, canal das teclas, do pitch e da modulação, e sensibilidade das teclas.</td></tr>
+      <tr><td>MIDI OUT</td><td>O teclado também manda MIDI pela saída MIDI OUT, além do USB. Dá para comandar outro teclado ou módulo sem computador.</td></tr>
+      <tr><td>Pedal</td><td>Sustain normal ou invertido, ou pedal de expressão.</td></tr>
+      <tr><td>Outros</td><td>Bateria na tela, botão FX para soltar notas presas, e no site o fim do som dos timbres de SF2 e de áudio (curto, médio ou como no arquivo). O site agora tem versão em inglês.</td></tr>
+    </table></div>
     <h2>Versão 1.0</h2>
     <p class="sub">Primeira versão pública. Traz 8 timbres nos pads com layer, ajustes salvos por timbre, reverb com tamanho de sala, transpose, oitava por camada, modo controlador com Program Change e cores nos pads, e este site para montar os timbres e instalar o firmware.</p>
     <p class="sub"><b>Limitação conhecida:</b> o processador do SMK-37 é pequeno. Um timbre por vez toca sem problemas; em layer, as combinações mais pesadas (principalmente <b>órgão com Leslie somado a piano ou DX</b>, com muitas notas ou pedal) podem dar pequenos estalos. Estamos trabalhando para resolver isso nas próximas versões.</p>
@@ -636,15 +707,16 @@
   </div>
 </div>
 <div id="msg"></div>
-<script src="piano.js?v=1287"></script>
-<script src="piano_leve.js?v=1287"></script>
-<script src="motor_wasm.js?v=1287"></script>
-<script src="extras.js?v=1287"></script>
-<script src="fmini.js?v=1287"></script>
-<script src="banco.js?v=1287"></script>
-<script src="fwpkg.js?v=1287"></script>
-<script src="oficial.js?v=1287"></script>
-<script src="motor.js?v=1287"></script>
-<script src="app.js?v=1287"></script>
+<script src="piano.js?v=1303"></script>
+<script src="piano_leve.js?v=1303"></script>
+<script src="motor_wasm.js?v=1303"></script>
+<script src="extras.js?v=1303"></script>
+<script src="fmini.js?v=1303"></script>
+<script src="banco.js?v=1303"></script>
+<script src="fwpkg.js?v=1303"></script>
+<script src="oficial.js?v=1303"></script>
+<script src="motor.js?v=1303"></script>
+<script src="app.js?v=1303"></script>
+<script src="idioma.js?v=5a99e4"></script>
 </body>
 </html>

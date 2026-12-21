@@ -1,0 +1,62 @@
+master 3600
+wait 400
+expect ped 2
+tap HOME
+wait 300
+expect ctrl 1
+out
+turn K1 3
+wait 100
+expect_out USB B0 4A 38
+out
+tappad 0
+wait 100
+expect_out USB B1 40 5A
+tappad 0
+wait 100
+expect_out USB B1 40 0A
+out
+pad 1 down
+wait 100
+expect_out USB B0 50 63
+pad 1 up
+wait 100
+expect_out USB B0 50 05
+out
+tappad 2
+wait 100
+expect_out USB F0 7F 7F
+expect_out USB 06 02 F7
+out
+tappad 3
+wait 100
+expect_out USB C3 05 00
+expect_out USB B3 07 40
+shot pkc4.png
+press KNOB_BANK
+press FADER_BANK
+wait 100
+release KNOB_BANK
+release FADER_BANK
+wait 100
+out
+tappad 8
+wait 100
+expect_out USB 90 44 64
+expect curve 2
+out
+wheel pitch 120
+wait 100
+wheel mod 100
+wait 100
+expect_out USB B0 0B 64
+wheel pitch 0
+wait 100
+expect_out USB E4 00 40
+tap HOME
+wait 300
+expect ctrl 0
+out
+wheel mod 50
+wait 100
+expect_out USB B0 01 32

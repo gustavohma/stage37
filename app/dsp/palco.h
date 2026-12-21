@@ -23,10 +23,21 @@ typedef struct {
  * 16 x (MSB, LSB, reserva, reserva) do Program Change: 0..127, 255 = nao manda; e, a partir do byte 156, o padrao de
  * fabrica de cada um dos 8 timbres: (cutoff, reverb), 0..100, 255 = o de sempre (50 e 30).
  * modo: 0 nota, 1 CC enquanto aperta, 2 CC liga/desliga, 3 Program Change (numero = o programa). Canal 0..15. */
+/* "PKC4" (1.1): os 172 bytes de cima com o mesmo sentido (o banco 1 e os padroes dos timbres), mais: modo 4 = Custom;
+ * em 92 + i * 4, para todo modo que nao e Program: (desligado/solto, ligado/apertado, tamanho do Custom, reserva);
+ * 172: knobs 1 (min, max) x 8; 188: faders 1 (min, max) x 4; 196: knobs 2 (CC, canal) x 8; 212: knobs 2 (min, max) x 8;
+ * 228: faders 2 (CC, canal) x 4; 236: faders 2 (min, max) x 4; 244: pads 2 (modo, numero, canal, cor) x 16;
+ * 308: pads 2 (valor 1, valor 2, tamanho do Custom, reserva) x 16; 372: os bytes do Custom, 16 por pad (pads 1 a 32);
+ * 884: o pedal (0 auto, 1 normal, 2 invertido, 3 expressao, 255 = o do teclado); 885: o canal do pitch, 886: o do
+ * modulation (0..15, 255 = o das teclas); 887: o CC do modulation; 888: o toque das teclas (0..3, 255 = o do teclado);
+ * 889: o CC do pedal de expressao; 890: o canal dele (255 = o das teclas); 891, 892: min e max; 893..899: reserva. */
 #define PKC_MAGIC 0x33434B50u
+#define PKC4_MAGIC 0x34434B50u
 #define PKC_SIZE 172u
+#define PKC4_SIZE 900u
 const uint8_t *pk_ctlmap(void);
 const void *pk_bank_ext(void);               /* o banco colado depois do firmware pelo site (0: nao e dessas compilacoes) */
+void pk_eq(int band, int db);                /* o equalizador do som todo: 0 grave (100 Hz), 1 medio (1 kHz), 2 agudo (5 kHz); -12..12 dB */
 void pk_revsize(float v);                    /* tamanho da sala do reverb, 0..1 (0,5 = o padrao) */
 void pk_load(int pct);                       /* a carga do processador (plat_cpu_pct), para segurar as notas antes do limite */
 /* dados por tipo */
@@ -59,7 +70,10 @@ void pk_tone(int slot, float v);             /* 0..1, 0.5 = neutro */
 void pk_fx(int slot, float v);               /* 0..1: coro, tremolo, leslie, abertura */
 void pk_reverb(float v);                 /* as duas partes juntas */
 void pk_reverb2(int part, float v);
-void pk_release(float v);                /* quanto o piano demora para apagar ao soltar a tecla (0,25 = natural) */      /* 0: principal, 1: layer */
+void pk_release(float v);                /* o release de todos os timbres juntos (0,25 = natural) */
+void pk_rel(int slot, float v);          /* quanto o timbre demora para apagar ao soltar a tecla: 0,25 = o natural, 0 = 4x mais
+                                          * curto, 1 = 64x mais longo (piano, DX, amostras, cordas, synth e Rhodes; o orgao nao) */
+void pk_atk(int slot, float v);          /* o ataque: 0 = o do timbre, 1 = entra em 3 s (nao vale para o orgao nem o Rhodes) */
 void pk_leslie(int fast);
 void pk_mod(float v);
 void pk_bend(float semis);

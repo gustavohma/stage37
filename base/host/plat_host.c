@@ -108,6 +108,7 @@ uint32_t plat_buttons(void) { return held_btn; }
 static uint32_t hsmk_sb, hsmk_led_lit, hsmk_pads_held, hsmk_pad_hit, hsmk_pad_rgb[SMK_NPADS];
 static uint64_t hsmk_bed, hsmk_bed_hit;
 static uint8_t hsmk_bed_vel[SMK_NKEYBED];   /* each key's last velocity ("keybed K down VEL", default 100) */
+static int hsmk_batt = 0;                   /* the battery ("batt RAW"): 0 = not read */
 static int hsmk_pedal = 1023;               /* the PEDAL jack ("pedal RAW"): an open jack reads high */
 static int hsmk_layout = SMK_PADS_PIANO, hsmk_pad_app, hsmk_fad[4] = {-1, -1, -1, -1}, hsmk_wh_new;
 static int32_t hsmk_wh_pitch, hsmk_wh_mod;
@@ -126,6 +127,7 @@ void plat_smk_leds(uint32_t lit) { hsmk_led_lit = lit; }
 uint64_t plat_keybed(void) { return hsmk_bed; }
 int plat_keybed_vel(int k) { return k >= 0 && k < SMK_NKEYBED ? hsmk_bed_vel[k] : 0; }
 int plat_pedal_raw(void) { return hsmk_pedal; }
+int plat_battery_raw(void) { return hsmk_batt; }
 uint64_t plat_keybed_hits(void)
 {
     uint64_t h = hsmk_bed_hit;
@@ -905,6 +907,10 @@ static int hsmk_cmd(const char *cmd, const char *a, const char *b, const char *c
             if (k >= 5u && k < 32u)
                 held_keys &= ~(1u << (k - 5u));
         }
+        return 1;
+    }
+    if (!strcmp(cmd, "batt")) {                  /* batt RAW: the battery divider's reading, 0..1023 */
+        hsmk_batt = atoi(a) < 0 ? 0 : atoi(a) > 1023 ? 1023 : atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "pedal")) {                 /* pedal RAW: the PEDAL jack's reading, 0..1023 */

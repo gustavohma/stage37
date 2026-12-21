@@ -16,7 +16,17 @@ Firmware de palco, gratuito e aberto, para o teclado **M-VAVE SMK-37 Pro**. Há 
 Firmware não oficial, sem ligação com a M-VAVE. Instale por sua conta e faça backup antes; a aba Instalar do site
 mostra como.
 
-## Limitação conhecida da versão 1.0
+## Versão 1.1
+
+- Knobs com brilho, ataque, release e efeito; com KNOB BANK aceso eles mexem no layer. O release vale para todos os timbres.
+- Equalizador de grave, médio e agudo nos knobs 5 a 7, com KNOB BANK aceso.
+- Modo controlador novo (botão PATCH): dois bancos, 32 pads, Note, Momentary, Toggle, Program e Custom, canal das teclas, pitch e modulation, sensibilidade das teclas.
+- MIDI OUT além do USB.
+- Pedal de sustain normal ou invertido, ou pedal de expressão.
+- Bateria na tela, FX solta notas presas, controle de fim do som no conversor do site e site em inglês.
+
+## Limitação conhecida
+
 
 O processador do SMK-37 é pequeno. Um timbre por vez toca sem problemas. Em layer, as combinações mais pesadas
 (principalmente órgão com Leslie somado a piano ou DX, com muitas notas ou pedal) podem dar pequenos estalos.

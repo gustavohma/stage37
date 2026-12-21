@@ -47,6 +47,7 @@ typedef struct {
     uint8_t die;                             /* cedeu o lugar: some em DIE blocos (sem estalo) e so entao sai */
     uint8_t key;                             /* a tecla que a tocou (a nota ja leva a oitava da parte) */
     int8_t slot;
+    uint16_t ag;                             /* o ataque do knob: 0 = comecando, 65535 = ja no volume (cabe no espaco que sobrava) */
     uint32_t age;
     float vel, env, lev, f, sg;              /* env: amortecimento (1 tocando) */
     const void *prm;
@@ -62,7 +63,11 @@ static struct {
     int semis;
     float lev, levt, meter;
 } part_[2];
-static float tone_[NSLOT], fxa[NSLOT], rev_amt, rvs[2], bend_r, mod_, prel = 1.0f;   /* rvs: reverb de cada parte; rev_amt: o maior dos dois */
+static float tone_[NSLOT], fxa[NSLOT], rev_amt, rvs[2], bend_r, mod_;   /* rvs: reverb de cada parte; rev_amt: o maior dos dois */
+static uint8_t atk_[NSLOT], rel_[NSLOT] = {25, 25, 25, 25, 25, 25, 25, 25};   /* knobs de ataque e release de cada timbre, 0..100 */
+/* release: 25 = o natural do timbre; de 4x mais curto (0) a 64x mais longo (100). log2 do quanto, por timbre: */
+static float rel_l2(int ts) { return ((float)rel_[(unsigned)ts < NSLOT ? ts : 0] - 25.0f) * 0.08f; }
+static float rel_x(int ts) { return fm_exp2f(rel_l2(ts)); }
 static int sus, cap_drop, load_;            /* load_: a carga medida do processador, em % (pk_load) */
 static uint32_t heldk[4];
 static const float SGT[NTYPE] = {1.0f, 0.13f, 0.42f, 0.46f, 0.26f, 0.50f, 0.62f};
@@ -292,7 +297,7 @@ static void piano_voice(voice_t *v, float *bl, float *br)
     /* abafador: graves demoram mais; as ultimas teclas nao tem abafador */
     e1 = e0;
     if (v->rel && v->note < 90)
-        e1 = e0 * fm_expf(-(float)N / FS / ((0.05f + 0.0016f * (float)(90 - (int)v->note)) * prel));
+        e1 = e0 * fm_expf(-(float)N / FS / ((0.05f + 0.0016f * (float)(90 - (int)v->note)) * rel_x(v->ts)));
     {
         float st = (e1 - e0) * (1.0f / H) * lv, e = e0 * lv, fi = q->fin;
         for (i = 0; i < H; i++) {
@@ -358,11 +363,11 @@ static void eg_set(fmv_t *q, int k, int st)
         q->up[k] = q->tg[k] > q->u[k];
     }
 }
-static void eg_run(fmv_t *q, int k, int n)   /* as taxas do DX7: sobe em curva, desce reto em dB */
+static void eg_run(fmv_t *q, int k, int n, float rk)   /* as taxas do DX7: sobe em curva, desce reto em dB; rk: o knob de release */
 {
     while (n > 0 && q->st[k] != 3 && q->st[k] != 5) {
         int c = n > 8 ? 8 : n, r = q->rq[k];
-        float inc = (float)((4 + (r & 3)) << (2 + (r >> 2))) * (1.0f / 65536.0f) * (float)c, u = q->u[k];
+        float inc = (float)((4 + (r & 3)) << (2 + (r >> 2))) * (1.0f / 65536.0f) * (float)c * (q->st[k] == 4 ? rk : 1.0f), u = q->u[k];
         n -= c;
         if (q->up[k]) {
             if (u < 1716.0f)
@@ -432,6 +437,7 @@ static void fm_voice(voice_t *v, float *l, float *r)
     const uint8_t *P = (const uint8_t *)v->prm;
     fmv_t *q = &fv[v->slot];
     float b1[N], b2[N], out[N], g1[6], gs[6], lv, pm, am, tn = (tone_[v->ts] - 0.5f) * 800.0f, top = 0.0f, sg = v->sg;
+    float rk = 1.0f / rel_x(v->ts);         /* o knob de release: o DX7 solta mais devagar ou mais depressa */
     float *bus[3];
     uint32_t inc[6];
     int ncar = 0;
@@ -454,7 +460,7 @@ static void fm_voice(voice_t *v, float *l, float *r)
     for (k = 0; k < 6; k++) {
         float u, a;
         int car = !(q->alg[k] & 3);
-        eg_run(q, k, N);
+        eg_run(q, k, N, rk);
         u = q->u[k] - am * AMS_T[P[21 * k + 14] & 3] + (car ? 0.0f : tn);
         a = u <= 17.0f || q->mute[k] ? 0.0f : fm_exp2f((fm_minf(u, 4100.0f) - 3840.0f) * (1.0f / 256.0f));
         if (car) {
@@ -664,7 +670,7 @@ static void samp_start(voice_t *v)
             samp_open(v, &sv[k], S, z0 + b * zs, zs);
         }
     }
-    v->d[0] = fm_expf(-(float)N / FS / fm_maxf(S->release, 0.01f));
+    v->d[0] = fm_expf(-(float)N / FS / (fm_maxf(S->release, 0.01f) * rel_x(v->ts)));
 }
 static void samp_layer(voice_t *v, sv_t *q, float *l, float *r, float env0, float env1)
 {
@@ -759,11 +765,17 @@ static void samp_voice(voice_t *v, float *l, float *r)
 /* O piano eletrico do Frodhes (GPL-3.0): gpl/frodhes.c. Um motor so, com as suas vozes, como o orgao */
 #ifndef PK_NO_RHODES
 #include "gpl/frodhes.c"
+static void fd_relk(const pkb_rhodes *R, int ts)   /* o knob de release: 32 degraus da tabela = o dobro do tempo */
+{
+    int i = (int)(R->rel & 127u) + (int)(rel_l2(ts) * 32.0f);
+    rh_k_rel = (int32_t)DECAY_K[i < 0 ? 0 : i > 127 ? 127 : i];
+}
 #else                                        /* firmware sem o Rhodes (143 KB a menos): o timbre fica mudo */
 static int fd_tone = -1;
 static void fd_set(const pkb_rhodes *R, float tone) { (void)R; (void)tone; }
 static void fd_key(int note, int vel, int on) { (void)note; (void)vel; (void)on; }
 static int fd_render(float *l, float *r, int n, float gain) { (void)l; (void)r; (void)n; (void)gain; return 0; }
+static void fd_relk(const pkb_rhodes *R, int ts) { (void)R; (void)ts; }
 #endif
 static struct { uint8_t cnt[128]; const pkb_rhodes *prm; int part, ts, live; } re;
 static void rhodes_set(const pkb_rhodes *R, int part, int ts)
@@ -772,6 +784,7 @@ static void rhodes_set(const pkb_rhodes *R, int part, int ts)
     re.part = part;
     re.ts = ts;
     fd_set(R, tone_[ts]);
+    fd_relk(R, ts);
 }
 static void rhodes_on(int note, int vel)
 {
@@ -808,7 +821,7 @@ static void st_start(voice_t *v)
     v->env = 0.0f;
     for (i = 0; i < 4; i++)
         v->z[i] = 0.0f;
-    v->x[0] = S->attack, v->x[1] = S->release, v->x[2] = S->detune, v->x[3] = S->cutoff;
+    v->x[0] = S->attack, v->x[1] = S->release / rel_x(v->ts), v->x[2] = S->detune, v->x[3] = S->cutoff;
     v->c = (0.55f + 0.45f * v->vel) * v->sg;
 }
 static inline float saw(float *p, float dt, float idt)
@@ -895,6 +908,7 @@ static void sy_voice(voice_t *v, float *l, float *r)
     const uint8_t *P = (const uint8_t *)v->prm;
     fy_voice *q = &fyv[v - v_];
     float t[N];
+    uint8_t pc[52];                          /* na pilha: a copia do timbre com o release do knob */
     int i, on;
     if (sy_blk != clock_) {                  /* o ruido e o LFO sao um so por bloco */
         sy_blk = clock_;
@@ -908,6 +922,13 @@ static void sy_voice(voice_t *v, float *l, float *r)
     }
     for (i = 0; i < N; i++)
         t[i] = 0.0f;
+    if (rel_[v->ts] != 25) {                 /* o knob de release: uma copia do timbre com o release mudado */
+        int ri = (int)(P[43] & 127) + (int)(rel_l2(v->ts) * 9.37f);
+        for (i = 0; i < 52; i++)
+            pc[i] = P[i];
+        pc[43] = (uint8_t)(ri < 0 ? 0 : ri > 127 ? 127 : ri);
+        P = pc;
+    }
     on = fy_render(q, P, t, v->sg, (int)((tone_[v->ts] - 0.5f) * 64.0f), (int32_t)(fm_log2f(bend_r) * 192.0f),
                    (int32_t)(mod_ * 127.0f), v->vel, fm_exp2f);
     for (i = 0; i < N; i++) {
@@ -1049,6 +1070,7 @@ static void start(int part, int note, int vel)
     v->die = 0;
     v->age = clock_;
     v->vel = (float)vel * (1.0f / 127.0f);
+    v->ag = atk_[part_[part].slot < NSLOT ? part_[part].slot : 0] ? 0u : 65535u;
     v->env = 1.0f;
     v->lev = 1.0f;
     v->f = hz((float)pn);
@@ -1168,9 +1190,89 @@ void pk_part(int p, int slot)
 }
 void pk_part_oct(int p, int s) { part_[p].semis = s; }   /* vale para as proximas notas; as que soam continuam */
 void pk_level(int p, float g) { part_[p].levt = g; }
+
+/* o equalizador (grave, medio, agudo), no fim, antes do limitador. A tela so guarda os dB; o audio refaz os filtros
+ * quando eles mudam (no comeco do bloco). Tudo em 0: nao gasta nada */
+static volatile int8_t eq_want[3];
+static int8_t eq_have[3];
+static float eqc[3][5], eqz[3][2][2];
+static uint8_t eq_on;
+void pk_eq(int b, int db) { if ((unsigned)b < 3u) eq_want[b] = (int8_t)(db < -12 ? -12 : db > 12 ? 12 : db); }
+static void eq_make(void)
+{
+    static const float F[3] = {100.0f, 1000.0f, 5000.0f};   /* agudo em 5 kHz: os timbres tem pouco acima de 11 kHz */
+    int b;
+    eq_on = 0;
+    for (b = 0; b < 3; b++) {
+        float A, w, cs, sn, al, sa, c[6];
+        eq_have[b] = eq_want[b];
+        if (!eq_have[b])
+            continue;
+        eq_on = 1;
+        A = fm_db2lin((float)eq_have[b] * 0.5f);
+        w = FM_TWO_PI * F[b] / FS;
+        cs = fm_cosf(w), sn = fm_sinf(w);
+        if (b == 1) {                        /* medio: um sino largo */
+            al = sn * (1.0f / 1.6f);
+            c[0] = 1.0f + al * A, c[1] = -2.0f * cs, c[2] = 1.0f - al * A;
+            c[3] = 1.0f + al / A, c[4] = -2.0f * cs, c[5] = 1.0f - al / A;
+        } else {                             /* grave e agudo: prateleiras */
+            float s = b ? -1.0f : 1.0f;
+            sa = 2.0f * fm_sqrtf(A) * sn * 0.70710678f;
+            c[0] = A * ((A + 1.0f) - s * (A - 1.0f) * cs + sa);
+            c[1] = 2.0f * s * A * ((A - 1.0f) - s * (A + 1.0f) * cs);
+            c[2] = A * ((A + 1.0f) - s * (A - 1.0f) * cs - sa);
+            c[3] = (A + 1.0f) + s * (A - 1.0f) * cs + sa;
+            c[4] = -2.0f * s * ((A - 1.0f) + s * (A + 1.0f) * cs);
+            c[5] = (A + 1.0f) + s * (A - 1.0f) * cs - sa;
+        }
+        eqc[b][0] = c[0] / c[3], eqc[b][1] = c[1] / c[3], eqc[b][2] = c[2] / c[3];
+        eqc[b][3] = c[4] / c[3], eqc[b][4] = c[5] / c[3];
+    }
+    for (b = 0; b < 3; b++)
+        if (!eq_have[b])
+            eqz[b][0][0] = eqz[b][0][1] = eqz[b][1][0] = eqz[b][1][1] = 0.0f;
+}
+static void eq_run(float *ol, float *or_)
+{
+    int b, i, k;
+    if (eq_want[0] != eq_have[0] || eq_want[1] != eq_have[1] || eq_want[2] != eq_have[2])
+        eq_make();
+    if (!eq_on)
+        return;
+    for (b = 0; b < 3; b++) {
+        const float *c = eqc[b];
+        if (!eq_have[b])
+            continue;
+        for (k = 0; k < 2; k++) {
+            float *x = k ? or_ : ol, z1 = eqz[b][k][0], z2 = eqz[b][k][1];
+            for (i = 0; i < N; i++) {
+                float in = x[i], y = c[0] * in + z1;
+                z1 = c[1] * in - c[3] * y + z2;
+                z2 = c[2] * in - c[4] * y;
+                x[i] = y;
+            }
+            eqz[b][k][0] = fm_flush(z1), eqz[b][k][1] = fm_flush(z2);
+        }
+    }
+}
 void pk_tone(int s, float v) { if ((unsigned)s < NSLOT) tone_[s] = v; }
 void pk_fx(int s, float v) { if ((unsigned)s < NSLOT) fxa[s] = v; }
-void pk_release(float v) { prel = fm_exp2f((fm_clampf(v, 0.0f, 1.0f) - 0.25f) * 8.0f); }   /* piano: 0,25 = o natural; de 4x mais curto a 64x mais longo */
+void pk_release(float v)                     /* todos os timbres juntos (o site); 0,25 = o natural */
+{
+    int s;
+    for (s = 0; s < NSLOT; s++)
+        pk_rel(s, v);
+}
+void pk_rel(int s, float v)
+{
+    if ((unsigned)s >= NSLOT)
+        return;
+    rel_[s] = (uint8_t)(fm_clampf(v, 0.0f, 1.0f) * 100.0f + 0.5f);
+    if (re.prm && re.ts == s)
+        fd_relk(re.prm, s);
+}
+void pk_atk(int s, float v) { if ((unsigned)s < NSLOT) atk_[s] = (uint8_t)(fm_clampf(v, 0.0f, 1.0f) * 100.0f + 0.5f); }
 void pk_reverb2(int p, float v) { rvs[p & 1] = v * v; rev_amt = rvs[0] > rvs[1] ? rvs[0] : rvs[1]; }
 void pk_reverb(float v) { pk_reverb2(0, v); pk_reverb2(1, v); }
 void pk_leslie(int f) { og.fast = f; }
@@ -1253,10 +1355,12 @@ int pk_bank(const void *b)
 const uint8_t *pk_ctlmap(void)
 {
     const uint8_t *m;
+    uint32_t g;
     if (!bank || !bank->ctl || bank->ctl > bank->size || bank->size - bank->ctl < PKC_SIZE)
         return 0;
     m = (const uint8_t *)bank + bank->ctl;
-    return (m[0] | m[1] << 8 | m[2] << 16 | (uint32_t)m[3] << 24) == PKC_MAGIC ? m : 0;
+    g = m[0] | m[1] << 8 | m[2] << 16 | (uint32_t)m[3] << 24;
+    return g == PKC_MAGIC || (g == PKC4_MAGIC && bank->size - bank->ctl >= PKC4_SIZE) ? m : 0;
 }
 
 /* ------------------------------------------------------------------ efeitos e saida */
@@ -1341,9 +1445,9 @@ void pk_render(float *ol, float *or_)
                 bl[p][i] = br[p][i] = 0.0f;
         }
         {
-            int pn_ = v->type == T_PIANO, len = pn_ ? H : N, dying = v->die;
+            int pn_ = v->type == T_PIANO, len = pn_ ? H : N, dying = v->die, sobe = v->ag < 65535u;
             float *dl = pn_ ? ql[p] : bl[p], *dr = pn_ ? qr[p] : br[p];
-            if (dying) {                     /* cedendo o lugar: toca a parte, descendo ate zero */
+            if (dying || sobe) {             /* cedendo o lugar (descendo ate zero) ou no ataque do knob (subindo) */
                 for (i = 0; i < len; i++)
                     tl[i] = tr[i] = 0.0f;
                 dl = tl, dr = tr;
@@ -1353,15 +1457,23 @@ void pk_render(float *ol, float *or_)
             else if (v->type == T_SAMPLE) samp_voice(v, dl, dr);
             else if (v->type == T_SYNTH) sy_voice(v, dl, dr);
             else st_voice(v, dl, dr);
-            if (dying) {
-                float g = (float)dying * (1.0f / DIE), st = -1.0f / (DIE * (float)len);
+            if (dying || sobe) {
+                float g0 = dying ? (float)dying * (1.0f / DIE) : 1.0f, g1 = dying ? (float)(dying - 1) * (1.0f / DIE) : 1.0f, g, st;
+                if (sobe) {                  /* ataque: 0..100 vira 0..3 s, em curva (mais detalhe nos curtos) */
+                    float a = (float)atk_[v->ts < NSLOT ? v->ts : 0] * 0.01f, blk = 3.0f * a * a * FS / (float)N;
+                    uint32_t ag = v->ag + (uint32_t)(65535.0f / (blk > 1.0f ? blk : 1.0f));
+                    g0 *= (float)v->ag * (1.0f / 65535.0f);
+                    v->ag = (uint16_t)(ag > 65535u ? 65535u : ag);
+                    g1 *= (float)v->ag * (1.0f / 65535.0f);
+                }
+                g = g0, st = (g1 - g0) / (float)len;
                 float *ol_ = pn_ ? ql[p] : bl[p], *or2 = pn_ ? qr[p] : br[p];
                 for (i = 0; i < len; i++) {
                     ol_[i] += tl[i] * g;
                     or2[i] += tr[i] * g;
                     g += st;
                 }
-                if (!--v->die)
+                if (dying && !--v->die)
                     v->on = 0;
             }
         }
@@ -1376,7 +1488,7 @@ void pk_render(float *ol, float *or_)
                 bl[p][i] = br[p][i] = 0.0f;
         }
         if (fd_tone != (int)re.prm->tone + (int)((tone_[re.ts] - 0.5f) * 80.0f))
-            fd_set(re.prm, tone_[re.ts]);
+            fd_set(re.prm, tone_[re.ts]), fd_relk(re.prm, re.ts);
 #ifndef PK_NO_RHODES
         rh_bend_t = (int32_t)((bend_r - 1.0f) * 1073741824.0f);
 #endif
@@ -1538,6 +1650,7 @@ void pk_render(float *ol, float *or_)
             ol[i] += (y[0] + y[2] - y[4] - y[6]) * 1.5f;
             or_[i] += (y[1] + y[3] - y[5] - y[7]) * 1.5f;
         }
+    eq_run(ol, or_);
     {   /* saida: tira o DC; o limitador olha um bloco a frente (0,7 ms) e so mexe no volume, sem dobrar a onda */
         static float dl[2][N], lg = 1.0f, need0 = 1.0f;
         static int lhold;
