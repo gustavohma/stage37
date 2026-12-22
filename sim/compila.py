@@ -66,6 +66,9 @@ build.tc = tc_ble
 PENDRIVE = "--pendrive" in sys.argv
 if PENDRIVE:
     sys.argv.remove("--pendrive")
+MEDE = "--mede" in sys.argv                  # firmware de teste: a medicao da leitura do pendrive (app/pen_tela.h)
+if MEDE:
+    sys.argv.remove("--mede")
 _tc2 = build.tc
 def tc_pen(tool, *args):
     if PENDRIVE and tool in ("cc", "pi32v2/bin/clang") and any(str(x).replace("\\", "/").endswith("device/unity.c") for x in args):
@@ -73,6 +76,8 @@ def tc_pen(tool, *args):
         i = next(k for k, x in enumerate(a) if str(x).startswith("-I"))
         a[i:i] = ["-DFELUCCA_USB_HOST=1", "-DFELUCCA_USB_HOST_MSC=1", "-DFELUCCA_USB_HOST_MIDI=0", "-DFELUCCA_USB_HOST_RAW=0", "-DSTAGE_PENDRIVE=1",
                   "-Iapp/usbnovo"]
+        if MEDE:
+            a[i:i] = ["-DSTAGE_PEN_MEDE=1"]
         if "-DPK_NO_RHODES" not in VAR and "-DPK_NO_ORGAN" not in VAR:   # versao completa: a area grande e apertada
             a[i:i] = ["-DSTAGE_PEN_ANEL_CURTO=1"]                        # (o anel do pendrive de 24 KB, pen_toca.h)
         return _tc2(tool, *a)

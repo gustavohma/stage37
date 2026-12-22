@@ -151,3 +151,15 @@ static void pen_arq_fecha(void)
     if (pen_aberto)
         f_close(&pen_f), pen_aberto = 0;
 }
+#ifdef STAGE_PEN_MEDE
+/* a medicao da leitura (pen_tela.h): quantos blocos de 512 bytes o pendrive tem, e k blocos lidos direto de lba
+ * (sem passar pelos arquivos); devolve os microssegundos que a leitura levou, ou -1 */
+static uint32_t pen_blocos(void) { return ud_sectors(); }
+static int32_t pen_bruto(uint32_t lba, void *buf, uint32_t k)
+{
+    uint32_t t = fm1_ticks();
+    if (ud_read(lba, buf, k))
+        return -1;
+    return (int32_t)((uint32_t)(fm1_ticks() - t) / FM1_TICKS_PER_US);
+}
+#endif

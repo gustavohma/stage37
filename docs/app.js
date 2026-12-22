@@ -308,7 +308,7 @@
           } else if (i >= 2) msg('No teclado, segurar as duas setas por 3 segundos volta o timbre ao de fábrica.', 5000);
           else if (modoCtl) { if (i === 0) cb.k ^= 1; else cb.f ^= 1; smk(); painelCtl(); }
           else if (i === 0) { kbB = !kbB; controles(); msg(kbB ? 'Banco B: knobs 1 a 4 na camada; 5, 6 e 7 são o equalizador (grave, médio e agudo).' : 'Banco A: knobs 1 a 4 no timbre; 5 a 8 sala, velocity, tom e master.', 5000); }
-          else msg('No modo controlador, o FADER BANK troca os faders 1 a 4 pelos 5 a 8.', 5000);
+          else msg('No teclado, o FADER BANK escolhe quais knobs ficam na tela: 1 a 4 ou 5 a 8. No modo controlador, troca os faders 1 a 4 pelos 5 a 8.', 6000);
         };
         $('botoes2').appendChild(b);
       });
@@ -530,7 +530,7 @@
   $('c_les').onchange = (e) => M.send('leslie', +e.target.value);
   /* o pacote de instalacao: a variante do firmware que os timbres pedem (com ou sem a peca do Rhodes e a do orgao)
    * e o banco colado depois dela; fwpkg.js monta no mesmo formato da fm1-base */
-  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1110'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
+  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1120'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
   const variante = () => { const r = pads.some((t) => t && t.type === B.T.RHODES), o = pads.some((t) => t && t.type === B.T.ORGAN); return r && o ? 'completo' : r ? 'sem-orgao' : o ? 'sem-rhodes' : 'basico'; };
   async function pacote() {
     const v = variante();

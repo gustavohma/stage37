@@ -4,7 +4,7 @@
  *   pads de cima 1-8             o timbre principal
  *   pads de baixo 1-8            a camada; o mesmo pad de novo: desliga
  *   K1 brilho  K2 ataque  K3 release  K4 efeito: do timbre (KNOB BANK apagado, banco A) ou da camada (aceso, banco B)
- *   K5 sala do reverb  K6 toque  K7 tom  K8 volume geral (a tela mostra estes por 3 s quando mexidos)
+ *   K5 sala do reverb  K6 toque  K7 tom  K8 volume geral (a tela mostra estes por 8 s depois de mexidos; FADER BANK deixa fixos)
  *   no banco B: K5 grave  K6 medio  K7 agudo (o equalizador do som todo); sem camada, K1-K4 ficam apagados
  *   faders                       volume do principal, volume do layer, reverb do principal, reverb do layer
  *   KNOB BANK                    banco A/B dos knobs K1-K4; tambem escolhe de quem e a oitava (OCTAVE -/+)
@@ -77,7 +77,7 @@ typedef struct {
      * has: quais tem. Sem isso, o timbre volta ao padrao de fabrica cada vez que e escolhido */
     uint8_t has, s_lvl[NSLOT], s_rev[NSLOT], s_rel[NSLOT], s_tone[NSLOT], s_fx[NSLOT];
     int8_t s_oct[NSLOT];
-    uint8_t rsv[1];
+    uint8_t cur_fab;                         /* 1: estes ajustes ja passaram pelo toque de fabrica novo (CUR_FAB) */
     uint8_t km_lo, km_hi;                    /* os canais das teclas (bit c: canal c + 1); 0: so o canal 1 */
     /* moct: a oitava so do timbre principal (octave: a das teclas, no controlador) */
     /* da 1.1: ataque e release de cada timbre (K2 e K3, nos dois bancos de knobs) e o ataque guardado (s_rel ja existia);
@@ -89,6 +89,7 @@ typedef struct {
     int8_t eq[3];                            /* o equalizador (banco B: K5 grave, K6 medio, K7 agudo), -12..12 dB */
 } settings_t;
 #define SET_SEM_EQ ((__builtin_offsetof(settings_t, eq) + 3u) & ~3u)   /* os testes da 1.1 de antes do equalizador */
+#define CUR_FAB (STAGE_SMK ? 2 : 1)          /* o toque de fabrica: PESADO no SMK-37, NORMAL no FM-1 */
 #define SET_V10 __builtin_offsetof(settings_t, atk)   /* o tamanho dos ajustes gravados pela 1.0 */
 static settings_t set;
 static uint8_t set_dirty;
@@ -213,7 +214,8 @@ static void settings_defaults(void)
     set.release = 25;
     set.rsize = 50;
     set.master = 80;
-    set.curve = 1;
+    set.curve = CUR_FAB;
+    set.cur_fab = 1;
     set.ped_site = set.cur_site = 255;
     for (i = 0; i < NSLOT; i++)
         set.tone[i] = 50, set.fx[i] = FXD[pk_slot(i) && pk_slot(i)->fx < 7 ? pk_slot(i)->fx : 0], set.rel[i] = 25;
@@ -669,6 +671,12 @@ void app_init(void)
         settings_defaults();
     if (ctl_ped() != 255 && ctl_ped() != set.ped_site)   /* um mapa novo do site com outro pedal: vale o do site */
         set.ped = set.ped_site = (uint8_t)ctl_ped();
+    if (!set.cur_fab) {                      /* ajustes gravados quando o toque de fabrica era NORMAL: quem estava nele passa
+                                              * uma vez para o de agora (LEVE, FIXO e o NORMAL pedido no site ficam) */
+        if (set.curve == 1 && set.cur_site != 1)
+            set.curve = CUR_FAB;
+        set.cur_fab = 1;
+    }
     if (ctl_cur() != 255 && ctl_cur() != set.cur_site)   /* o toque, do mesmo jeito */
         set.curve = set.cur_site = (uint8_t)ctl_cur();
     apply();
@@ -694,7 +702,9 @@ static struct {
     uint32_t hold_t, rst_t;                  /* rst_t: desde quando as duas setas estao apertadas (0: nao estao) */
     uint8_t rst_done;
     uint8_t full, knobs, cards, head, page;  /* page: a tela mostra os knobs 1 a 4 (0) ou 5 a 8 (1) */
-    uint32_t page_t;                         /* desde quando a pagina 2 esta aberta por um knob (0: pelo botao, fica) */
+    uint8_t fix58;                           /* SMK-37, FADER BANK: a tela fica nos knobs 5 a 8 (1) ou nos 1 a 4 (0) */
+    int pot_k;                               /* a ultima leitura do K5 que segurou a pagina dele na tela */
+    uint32_t page_t;                         /* desde quando a outra fileira esta na tela por um knob (0: e a fileira fixa, fica) */
     int mq[2];
     uint8_t cc[16];                          /* modo controlador: o valor de cada knob (16 = os 2 bancos); 0..127 */
     uint32_t pads, tog;                      /* pads: os seguros (fisicos); tog: os Toggle ligados (bit = pad 1..32 do mapa) */
@@ -1128,10 +1138,13 @@ static void apply_eq(void)                   /* changed() chama apply(), que pas
     changed();
     ui.knobs = 1;
 }
-static void pg(int p)                        /* mexer em K5..K8 mostra a pagina deles por 3 s; K1..K4 volta na hora */
+/* a tela mostra uma fileira de knobs: a fixa (FADER BANK escolhe: 1 a 4, ou 5 a 8 com o botao aceso) ou, por PG_MS
+ * depois do ultimo movimento, a outra, quando um knob dela e mexido */
+#define PG_MS 8000u
+static void pg(int p)
 {
     ui.page = (uint8_t)p;
-    ui.page_t = p ? plat_ms() | 1u : 0u;
+    ui.page_t = p != ui.fix58 ? plat_ms() | 1u : 0u;
     ui.knobs = 1;
 }
 static void step(uint8_t *v, int e)
@@ -1723,11 +1736,16 @@ static void input(void)
         app_say(ui.edit ? "KNOBS: BANCO B" : "KNOBS: BANCO A",
                 !ui.edit ? "O TIMBRE" : set.layer == S_OFF ? "EQUALIZADOR" : "CAMADA + EQUALIZADOR");
         ui.pot = -1;                         /* o K5 so age depois de mexido no banco novo */
-        pg(0);
+        pg(ui.fix58);
         ui.cards = 1;
     }
-    if (ui.page && ui.page_t && plat_ms() - ui.page_t >= 3000u)
-        pg(0);
+    if (!pv && (sh >> SB_FADER_BANK & 1u)) { /* FADER BANK: que fileira de knobs fica na tela */
+        ui.fix58 ^= 1u;
+        pg(ui.fix58);
+        app_say("KNOBS NA TELA", ui.fix58 ? "5 A 8" : "1 A 4");
+    }
+    if (ui.page_t && plat_ms() - ui.page_t >= PG_MS)
+        pg(ui.fix58);
     {
         int kd = kb_off() || pv;             /* banco B sem camada (ou a tela do pendrive): le e joga fora */
         if ((e = plat_enc(EN_K1)) && !kd) step(&set.tone[edit_slot()], e), pg(0);
@@ -1738,7 +1756,13 @@ static void input(void)
     {                                        /* K5 (o unico com comeco e fim): o tamanho da sala; so age depois de mexido */
         int v = (int)plat_master(), d;
         if (ui.pot < 0)
-            ui.pot = v;
+            ui.pot = ui.pot_k = v;
+        d = v - ui.pot_k;                    /* um ajuste fino, que ainda nao muda o valor, ja segura a pagina na tela */
+        if (d <= -24 || d >= 24) {
+            ui.pot_k = v;
+            if (ui.page && ui.page_t)
+                ui.page_t = plat_ms() | 1u;
+        }
         d = v - ui.pot;
         if (d <= -48 || d >= 48) {
             ui.pot = v;
@@ -1800,7 +1824,8 @@ static void input(void)
         ui.knobs = 1;
         say_n(i == 0 ? "VOLUME 1" : i == 1 ? "VOLUME LAYER" : i == 2 ? "REVERB 1" : "REVERB LAYER", p, 0);
     }
-    plat_smk_leds(ui.edit ? 1u << SB_KNOB_BANK : 0u);   /* aceso: banco B (a camada e o equalizador) */
+    plat_smk_leds((ui.edit ? 1u << SB_KNOB_BANK : 0u)   /* KNOB BANK aceso: banco B (a camada e o equalizador) */
+                  | (ui.fix58 ? 1u << SB_FADER_BANK : 0u));   /* FADER BANK aceso: a tela fica nos knobs 5 a 8 */
 #if PEN
     btn |= (pt.aberta ? 1u << B_SEQ : 0u) | (pen.atual >= 0 ? 1u << B_PLAY : 0u);   /* SEQ: a tela; PLAY: tocando */
 #endif
@@ -1916,6 +1941,12 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "main")) *got = set.main;
     else if (!strcmp(what, "page")) *got = ui.page;
+#if PEN && PEN_MEDE
+    else if (!strcmp(what, "mede")) *got = pm.on;
+    else if (!strcmp(what, "medefase")) *got = pm.fase;
+    else if (!strcmp(what, "medekbs")) *got = pm.r[0].kbs;
+    else if (!strcmp(what, "medetem")) *got = pm.tem;
+#endif
     else if (!strcmp(what, "llayer")) *got = set.llayer;
     else if (!strcmp(what, "reverb2")) *got = set.reverb2;
     else if (!strcmp(what, "fast")) *got = set.fast;

@@ -64,6 +64,14 @@ static void pen_arq_fecha(void)
     if (pen_fp)
         fclose(pen_fp), pen_fp = 0;
 }
+/* (a medicao da leitura, pen_tela.h: um pendrive de mentira, 1,3 ms o comando e 0,5 ms o bloco) */
+static uint32_t pen_blocos(void) { return pen_st == PEN_PRONTO ? 2000000u : 0u; }
+static int32_t pen_bruto(uint32_t lba, void *buf, uint32_t k)
+{
+    (void)lba;
+    memset(buf, 0, k * 512u);
+    return (int32_t)(1300u + k * 520u);
+}
 #else
 #include "usbnovo/pen_dev.h"
 #endif

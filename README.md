@@ -26,6 +26,7 @@ mostra como.
 - Bateria na tela, FX solta notas presas, controle de fim do som no conversor do site e site em inglês.
 - SMK-37 Pro e Elite: MIDI por Bluetooth no modo controlador (GLOBE + knob 8) e música do pendrive (WAV) tocando junto com os timbres, pelo botão SEQ. O site tem uma aba que converte a música para o pendrive.
 - Banco de fábrica novo: PIANO, DX PIANO, MOOG BASS, PAD LOW, GOSPEL, FULL ORGAN, FLAUTA e MINI LEAD.
+- As teclas vêm de fábrica no modo pesado (knob 6 muda). Os valores dos knobs 5 a 8 ficam 8 segundos na tela, e FADER BANK deixa eles fixos.
 
 ## Limitação conhecida
 

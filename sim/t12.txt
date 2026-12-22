@@ -23,7 +23,7 @@ wait 4500
 turn PRESET -5
 wait 200
 expect master 70
-turn SELECT 1
+turn SELECT -1
 wait 200
-expect curve 2
+expect curve 1
 shot p1b.png

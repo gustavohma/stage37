@@ -1,0 +1,26 @@
+wait 500
+tap SEQ
+wait 300
+expect mede 0
+tap KNOB_BANK
+wait 100
+expect mede 1
+expect medefase 0
+wait 4200
+expect medefase 1
+expect medetem 1
+shot mede1.png
+wait 12400
+expect medetem 15
+shot mede2.png
+tap KNOB_BANK
+wait 100
+expect mede 0
+shot mede3.png
+tap SEQ
+wait 200
+expect mede 0
+expect medetem 0
+tap KNOB_BANK
+wait 100
+expect edit 1
