@@ -48,6 +48,9 @@
 #include "fm1_adc.h"
 #include "fm1_lcd_hw.h"
 #include "fm1_flash.h"
+#if !BOARD_SMK37
+#include "fm1_clock.h"
+#endif
 #include "fm1_xip.h"
 #include "fm1_perf.h"
 

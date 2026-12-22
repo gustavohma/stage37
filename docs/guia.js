@@ -55,7 +55,7 @@
 
   let passo = '', plano = 'novo', aba = '', luz = null, balao = null, alvo = null, quadro = 0, modelo = '', oficial = false;
   const liga = () => vai(navigator.requestMIDIAccess ? 'cabo' : 'navegador');
-  const fm = () => window.Palco.modelo() === 'fm1';     /* o FM-1 e um modulo de som: sem controlador e sem pendrive, e sai do V15 */
+  const fm = () => window.Palco.modelo() === 'fm1';     /* o FM-1 e um modulo de som: sem controlador e sem pendrive, e sai do V15 ou do V16 */
   const falta = () => !$('espaco').hidden && $('espaco').classList.contains('falta');   /* os timbres montados passam do espaco */
   const limpo = (e) => { const t = e ? e.textContent.trim() : ''; return t; };
 
@@ -108,8 +108,8 @@
     semmidi: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'O Chrome não deixou', p: ['Clique no ícone ao lado do endereço do site e deixe “Dispositivos MIDI” em Permitir.', 'Depois clique aqui de novo.'] }),
     estranho: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: fm() ? 'Não reconheci este aparelho' : 'Este não é o teclado certo', p: ['O Stage 37 é só para o SMK-37 Pro, o SMK-37 Elite, o MKE-P37 e o FM-1. Deixe só o seu teclado ligado no USB e clique aqui de novo.'] }),
     presa: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Desligue e ligue o teclado', p: ['Ele ficou parado no meio de outra atualização. Quando a tela voltar, clique aqui de novo.'] }),
-    antigofm: () => ({ aba: 'instalar', alvo: '#gv15', t: 'Seu FM-1 precisa do V15 antes', p: ['O Stage 37 instala saindo do firmware original V15 da M-VAVE. Coloque ele pelo programa M-UPGRADE, que está na página de downloads da M-VAVE.'],
-      bts: [['Já está no V15', () => vai('versao'), 1]] }),
+    antigofm: () => ({ aba: 'instalar', alvo: '#gv15', t: 'Seu FM-1 precisa do V16 antes', p: ['O Stage 37 instala saindo do firmware original da M-VAVE, V15 ou V16. Coloque o V16 pelo programa M-UPGRADE, que está na página de downloads da M-VAVE.'],
+      bts: [['Já está no V16', () => vai('versao'), 1]] }),
     antigo: () => ({ aba: 'instalar', alvo: '#v016 > summary', t: 'Seu teclado precisa do V016 antes', p: ['Ele está com um firmware mais antigo, e assim o Stage 37 não instala. O V016 é o firmware original da M-VAVE.', 'Você pode usar o programa da M-VAVE, que é o caminho oficial, ou fazer por aqui, que é um jeito novo e ainda em teste.'],
       bts: [['Usar o programa da M-VAVE', () => vai('mupgrade'), 1], ['Fazer por aqui', () => vai('baixa')]] }),
     mupgrade: () => ({ aba: 'instalar', alvo: '#v016 .dentro > p', t: 'Pelo programa da M-VAVE', p: ['Siga o que está neste quadro. Quando o teclado estiver no V016, volte aqui.'], bts: [['Já está no V016', () => vai('versao'), 1]] }),
@@ -118,7 +118,7 @@
     arquivoruim: () => ({ aba: 'instalar', alvo: '#ofsolta', t: 'Esse arquivo não serve', copia: '#ofstatus', p: ['Clique aqui para escolher outro.'], bts: [['Baixar de novo', () => vai('baixa')]] }),
     v016: () => ({ aba: 'instalar', alvo: '#ofinst', t: 'Arquivo certo! Agora clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.'] }),
     instala: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Tudo certo com o teclado. Clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.', plano === 'novo' ? 'O teclado recebe 8 timbres prontos. Depois você troca quando quiser.' : 'Vão os timbres que estão montados no site.'] }),
-    outro: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado está com outro firmware', p: ['Ele não está com o firmware original. Dá para tentar: clique aqui. Se não completar, volte antes ao ' + (fm() ? 'V15' : 'V016') + ' da M-VAVE.'] }),
+    outro: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado está com outro firmware', p: ['Ele não está com o firmware original. Dá para tentar: clique aqui. Se não completar, volte antes ao ' + (fm() ? 'V16' : 'V016') + ' da M-VAVE.'] }),
     continua: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Vamos terminar a instalação', p: ['O teclado parou no meio de uma instalação. Clique aqui e ela continua.'] }),
     gravando: () => ({ alvo: '#envio', t: 'Estou gravando. Não mexa no cabo!', p: ['Não desligue o teclado e deixe esta aba aberta. Leva alguns minutos, e o teclado reinicia sozinho.'],
       obs: 'Se o navegador travar, não desligue o teclado: feche o Chrome, abra o site de novo e clique em Instalar. A instalação continua.' }),

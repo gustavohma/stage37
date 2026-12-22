@@ -707,7 +707,7 @@
   $('c_les').onchange = (e) => M.send('leslie', +e.target.value);
   /* o pacote de instalacao: a variante do firmware que os timbres pedem (com ou sem a peca do Rhodes e a do orgao)
    * e o banco colado depois dela; fwpkg.js monta no mesmo formato da fm1-base */
-  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1203'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
+  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1204'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
   const variante = () => { const r = pads.some((t) => t && t.type === B.T.RHODES), o = pads.some((t) => t && t.type === B.T.ORGAN); return r && o ? 'completo' : r ? 'sem-orgao' : o ? 'sem-rhodes' : 'basico'; };
   async function pacote() {
     const v = variante();
@@ -723,9 +723,9 @@
     notfound: 'Não achei o teclado. Confira o cabo USB e feche outros programas que usem o teclado (DAW, M-Flasher, outra aba).',
     model: 'O aparelho ligado não é um SMK-37 Pro, SMK-37 Elite, MKE-P37 ou FM-1. Este firmware é só para esses modelos.',
     open: 'Este aparelho está com um firmware que não aceita esta instalação (no FM-1, o firmware Open da M-VAVE). Volte antes ao firmware original da M-VAVE e instale de novo.',
-    get stopped() { return FM1() ? 'O FM-1 parou de responder antes de gravar. Nada foi escrito. Confira em “Ver a versão do meu FM-1” se ele está no V15 e tente de novo.' : 'O teclado parou de responder antes de gravar. Nada foi escrito. Confira em “Ver a versão do meu teclado” se ele está no V016 e tente de novo.'; },
+    get stopped() { return FM1() ? 'O FM-1 parou de responder antes de gravar. Nada foi escrito. Confira em “Ver a versão do meu FM-1” se ele está no V15 ou no V16 e tente de novo.' : 'O teclado parou de responder antes de gravar. Nada foi escrito. Confira em “Ver a versão do meu teclado” se ele está no V016 e tente de novo.'; },
     lost: 'O cabo foi desligado. Ligue de novo e clique em Instalar outra vez.',
-    get noloader() { return FM1() ? 'O modo de atualização não apareceu. Tire e ponha o cabo USB e clique em Instalar de novo: o FM-1 fica esperando. Se ele não estava no V15, desligue e ligue e coloque o V15 antes.' : 'O modo de atualização não apareceu. Tire e ponha o cabo USB e clique em Instalar de novo: o teclado fica esperando. Se o teclado não estava no V016, desligue e ligue ele e coloque o V016 antes.'; },
+    get noloader() { return FM1() ? 'O modo de atualização não apareceu. Tire e ponha o cabo USB e clique em Instalar de novo: o FM-1 fica esperando. Se ele não estava no V15 nem no V16, desligue e ligue e coloque o V16 antes.' : 'O modo de atualização não apareceu. Tire e ponha o cabo USB e clique em Instalar de novo: o teclado fica esperando. Se o teclado não estava no V016, desligue e ligue ele e coloque o V016 antes.'; },
     noreturn: 'A gravação terminou, mas o teclado não voltou sozinho. Desligue e ligue o teclado.',
     badreq: 'O teclado pediu um pedaço que não existe no arquivo. Nada mais foi escrito; tente de novo.',
   };
@@ -751,17 +751,17 @@
     if (!k) tipo = 'estranho';
     else if (ota) tipo = id.version < 100 ? 'ota-mvave' : 'ota-nosso';
     else if (id.open) tipo = 'aberto';               /* FM-1 com o firmware Open da M-VAVE: ele recusa */
-    else if (id.version < (k === 'fm1' ? 15 : 16)) tipo = 'antigo';   /* o FM-1 sai do V15 */
+    else if (id.version < (k === 'fm1' ? 15 : 16)) tipo = 'antigo';   /* o FM-1 sai do V15 ou do V16 */
     else if (id.version < 100) tipo = 'oficial';
     else tipo = id.text === MODELOS[k].prod ? 'stage' : 'outro';
     return { tipo, k, v: 'V' + String(id.version).padStart(3, '0'), nome: k ? MODELOS[k].nome : base, texto: id.text };
   }
   const SIT = {
-    antigo: (s) => ['ruim', s.k === 'fm1' ? `Seu FM-1 está com o firmware ${s.v} da M-VAVE. O Stage 37 instala saindo do V15: atualize antes pelo programa M-UPGRADE da M-VAVE.` : `Seu ${s.nome} está com o firmware ${s.v} da M-VAVE. Assim o Stage 37 não instala: coloque o V016 primeiro (veja “Como colocar o V016”).`],
-    aberto: (s) => ['ruim', `Seu ${s.nome} está com o firmware Open da M-VAVE (${s.texto}), que não aceita outro firmware. Volte antes ao firmware original V15 da M-VAVE pelo programa M-UPGRADE e instale de novo.`],
+    antigo: (s) => ['ruim', s.k === 'fm1' ? `Seu FM-1 está com o firmware ${s.v} da M-VAVE. O Stage 37 instala saindo do V15 ou do V16: atualize antes pelo programa M-UPGRADE da M-VAVE.` : `Seu ${s.nome} está com o firmware ${s.v} da M-VAVE. Assim o Stage 37 não instala: coloque o V016 primeiro (veja “Como colocar o V016”).`],
+    aberto: (s) => ['ruim', `Seu ${s.nome} está com o firmware Open da M-VAVE (${s.texto}), que não aceita outro firmware. Volte antes ao firmware original da M-VAVE pelo programa M-UPGRADE e instale de novo.`],
     oficial: (s) => ['ok', `${s.nome} com o firmware ${s.v} da M-VAVE. Pode instalar o Stage 37.`],
     stage: (s) => ['ok', `${s.nome} já com o Stage 37 (ou outro firmware da mesma família). Pode instalar por cima.`],
-    outro: (s) => ['', `${s.nome} com outro firmware (responde como ${s.texto}). Se a instalação não completar, volte antes ao firmware original ${s.k === 'fm1' ? 'V15' : 'V016'}.`],
+    outro: (s) => ['', `${s.nome} com outro firmware (responde como ${s.texto}). Se a instalação não completar, volte antes ao firmware original ${s.k === 'fm1' ? 'V16' : 'V016'}.`],
     'ota-nosso': () => ['', 'O teclado está em modo de atualização, de uma instalação que parou. Clique em Instalar no teclado: ela continua.'],
     'ota-mvave': (s) => ['ruim', `O teclado está no modo de atualização do firmware da M-VAVE (${s.texto}), de uma instalação que parou. Desligue e ligue o teclado para o firmware dele voltar. Se não voltar, termine com o arquivo V016 em “Como colocar o V016”.`],
     estranho: (s) => ['ruim', `O aparelho ligado responde como ${s.texto}. O Stage 37 é só para o SMK-37 Pro, o SMK-37 Elite, o MKE-P37 e o FM-1.`],
@@ -818,7 +818,7 @@
       box.hidden = false; nao.focus();
     });
   }
-  const AVISO_FM1 = ['Meu FM-1 está com o firmware original V15 da M-VAVE', '(ou já está com o Stage 37). O firmware Open da M-VAVE não aceita esta instalação.'];
+  const AVISO_FM1 = ['Meu FM-1 está com o firmware original V15 ou V16 da M-VAVE', '(ou já está com o Stage 37). O firmware Open da M-VAVE não aceita esta instalação.'];
   const AVISOS = [
     ['Meu teclado está com o firmware original V016 da M-VAVE', '(ou já está com o Stage 37). Com versão mais antiga, V013 ou V015, a instalação trava no meio.'],
     ['Sei que o Stage 37 não é oficial.', 'Não tem ligação com a M-VAVE, é um projeto gratuito e aberto, e eu instalo por minha conta.'],

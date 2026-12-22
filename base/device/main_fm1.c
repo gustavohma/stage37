@@ -632,6 +632,7 @@ static void fm1_main(void)
         {   /* the stock Puya P25Q80 (85 60 14) or the UC25HQ80 (B3 60 14) of the units sold since autumn 2026: both
              * 1 MiB, the same SPI NOR commands (fm1-base e75b072). Else RAM only, and the updater refuses (erik37#11) */
             uint32_t id = FL_FAR(fl_jedec_ram)();
+            fm1_clock_stock();                      /* 360 MHz: the V16 bootloader starts us at 320 (fm1_clock.h) */
             flash_ok = id == 0x856014u || id == 0xB36014u;
         }
 #endif

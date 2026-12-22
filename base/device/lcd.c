@@ -110,16 +110,43 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
  * cmd 0x00 = wait (data byte: ~ms). The SMK-37's panel (also an ST7789V 240x240 IPS, the window at RAM 0,0 with
  * MADCTL 0x00) takes the same sequence: after SWRESET the datasheet's reset values stand for PORCTRL (B2h 0C 0C 00 33
  * 33), GCTRL (B7h 35), VCOMS (BBh 20), LCMCTRL (C0h 2C), VDVVRHEN (C2h 01 FF), VRHS (C3h 0B), VDVS (C4h 20), FRCTRL2
- * (C6h 0F, 60 Hz), PWCTRL1 (D0h A4 A1) and the gamma curves (E0h / E1h). */
+ * (C6h 0F, 60 Hz), PWCTRL1 (D0h A4 A1) and the gamma curves (E0h / E1h).
+ * The FM-1 gets M-VAVE's own setup, in the order its firmware sends it (fm1-base lcd_panel; zvenson/dinghy
+ * docs/NEWER-FM1-SCREEN.md, from Jake Handy's h1 0.3.1): without it the newer units (the logo under the screen) show
+ * washed-out colours, no reds or a blank screen. The first ones look the same either way. */
 static const uint8_t LCD_SEQ[] = {
     0x01, 0,                     /* SWRESET */
     0x00, 1, 150,
+#if !BOARD_SMK37
+    0x28, 0,                     /* DISPOFF */
+    0x00, 1, 100,
+#endif
     0x11, 0,                     /* SLPOUT */
     0x00, 1, 120,
+#if BOARD_SMK37
     0x3A, 1, 0x55,               /* COLMOD: RGB565 */
     0x36, 1, 0x00,               /* MADCTL: top-left origin, RGB order */
     0x21, 0,                     /* INVON: IPS panel */
     0x13, 0,                     /* NORON */
+#else
+    0xB2, 5, 0x0C, 0x0C, 0x0C, 0x00, 0x33,   /* PORCTRL: porch */
+    0xB7, 1, 0x56,                           /* GCTRL: VGH / VGL */
+    0xBB, 1, 0x18,                           /* VCOMS */
+    0xC0, 1, 0x2C,                           /* LCMCTRL */
+    0xC2, 1, 0x01,                           /* VDVVRHEN */
+    0xC3, 1, 0x1F,                           /* VRHS */
+    0xC4, 1, 0x20,                           /* VDVS */
+    0xC6, 1, 0x0F,                           /* FRCTRL2: 60 Hz */
+    0xD0, 2, 0xA6, 0xA1,                     /* PWCTRL1 */
+    0xE0, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* PVGAMCTRL */
+    0xE1, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* NVGAMCTRL */
+    0x36, 1, 0x00,                           /* MADCTL: top-left origin, RGB order */
+    0x3A, 1, 0x55,                           /* COLMOD: RGB565 */
+    0xE7, 1, 0x00,                           /* SPI2EN: one data line */
+    0x51, 1, 0xFF,                           /* WRDISBV: full brightness */
+    0x21, 0,                                 /* INVON: IPS panel */
+    0x13, 0,                                 /* NORON */
+#endif
 };
 
 static void lcd_init(void)

@@ -27,7 +27,7 @@ nova e ainda está em teste.
 - Bluetooth: segurar a primeira tecla preta por 1 segundo procura os aparelhos de Bluetooth MIDI ligados por perto e mostra a lista na tela. O FM-1 também aceita a conexão de um celular ou computador.
 - Arpejador, repetição de notas, escala, acorde, equalizador e Program Change de 1 a 16.
 - Se os timbres não couberem, o site oferece instalar sem o Bluetooth e ganhar 33 KB.
-- A primeira instalação sai do firmware original V15 da M-VAVE. O modo controlador e o pendrive são só do SMK-37.
+- A primeira instalação sai do firmware original V15 ou V16 da M-VAVE. O modo controlador e o pendrive são só do SMK-37.
 
 ## Versão 1.2.0
 

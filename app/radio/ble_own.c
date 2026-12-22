@@ -88,7 +88,7 @@ static volatile uint8_t sb_no_poll, sb_mudo;
 static uint8_t sb_ativo, sb_trilhos, sb_tentou;   /* sb_tentou: as tensoes ja foram pedidas uma vez */
 
 /* as tensoes do radio, na ordem do firmware de fabrica (antes da primeira calibracao). O relogio do chip tem de ser o de
- * fabrica (360 MHz): a base nova o acerta na partida, a nossa nunca mexe nele; aqui ele so e conferido, nao trocado com
+ * fabrica (360 MHz). No FM-1 a partida o acerta (o V16 da M-VAVE entrega 320 MHz: fm1_clock.h); aqui ele so e conferido, nao trocado com
  * o teclado ligado (os divisores da UART e da tela vem dele). Fora disso o radio fica desligado */
 static void sb_energia(void)
 {
