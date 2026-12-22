@@ -55,6 +55,7 @@
 
   let passo = '', plano = 'novo', aba = '', luz = null, balao = null, alvo = null, quadro = 0, modelo = '', oficial = false;
   const liga = () => vai(navigator.requestMIDIAccess ? 'cabo' : 'navegador');
+  const fm = () => window.Palco.modelo() === 'fm1';     /* o FM-1 e um modulo de som: sem controlador e sem pendrive, e sai do V15 */
   const falta = () => !$('espaco').hidden && $('espaco').classList.contains('falta');   /* os timbres montados passam do espaco */
   const limpo = (e) => { const t = e ? e.textContent.trim() : ''; return t; };
 
@@ -65,19 +66,19 @@
     novo: () => ({ t: 'Vamos instalar', p: ['Vou mostrar onde clicar, um passo de cada vez. Você precisa do teclado, de um cabo USB e de alguns minutos.'],
       bts: [['Vamos lá', liga, 1], ['Voltar', () => vai('oi')]] }),
     menu: () => ({ t: 'O que você quer fazer?', p: [], lista: 1,
-      bts: [['Atualizar o firmware', () => { plano = 'atu'; vai('atu'); }], ['Trocar os timbres', () => { plano = 'tim'; vai('t1'); }], ['Configurar o controlador MIDI', () => { plano = 'ctl'; vai('c0'); }],
-        ['Tocar músicas do pendrive', () => vai('p1')], ['Resolver um problema', () => vai('erro')], ['Voltar', () => vai('oi')]] }),
+      bts: [['Atualizar o firmware', () => { plano = 'atu'; vai('atu'); }], ['Trocar os timbres', () => { plano = 'tim'; vai('t1'); }], ...(fm() ? [] : [['Configurar o controlador MIDI', () => { plano = 'ctl'; vai('c0'); }],
+        ['Tocar músicas do pendrive', () => vai('p1')]]), ['Resolver um problema', () => vai('erro')], ['Voltar', () => vai('oi')]] }),
     /* atualizar */
     atu: () => ({ t: 'Onde você montou os seus timbres?', p: ['Atualizar é enviar de novo: vai o firmware novo, junto com os timbres que estão no site. O site não consegue ler os timbres de dentro do teclado.'], lista: 1,
       bts: [['Aqui, neste mesmo navegador', liga], ['Tenho o arquivo .stage37', () => vai('atuarq')], ['Uso os que vieram com ele', liga], ['Quero escolher de novo', () => { plano = 'tim'; vai('t1'); }], ['Voltar', () => vai('menu')]] }),
-    atuarq: () => ({ aba: 'inicio', alvo: '#atuabre', t: 'Abra o seu arquivo', p: ['Clique aqui e escolha o arquivo que você salvou. O nome termina em .stage37.'] }),
-    stage: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado já tem o Stage 37. Clique aqui', p: ['A versão nova entra por cima, com os timbres que estão montados no site.', 'O que você salvou no teclado, segurando o pad, continua lá.'] }),
+    atuarq: () => ({ aba: fm() ? 'timbres' : 'inicio', alvo: fm() ? '#cfgabrir' : '#atuabre', t: 'Abra o seu arquivo', p: ['Clique aqui e escolha o arquivo que você salvou. O nome termina em .stage37.'] }),
+    stage: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado já tem o Stage 37. Clique aqui', p: ['A versão nova entra por cima, com os timbres que estão montados no site.', fm() ? 'O que você salvou no FM-1 continua lá.' : 'O que você salvou no teclado, segurando o pad, continua lá.'] }),
     /* trocar timbres */
-    t1: () => ({ aba: 'timbres', alvo: '#dpads', t: 'Clique no pad que você quer mudar', p: ['Use os pads de cima: cada um guarda um timbre.'], bts: [['Enviar para o teclado', () => vai(falta() ? 'cheio' : 't4')], ['Voltar', () => vai('menu')]] }),
-    t2: () => ({ aba: 'timbres', alvo: '#lib', t: 'Agora escolha o timbre', p: ['Clique em uma categoria e no nome de um timbre para ouvir nas teclas. Gostou? Clique em “Pôr no pad”.'],
-      bts: [['Escolher outro pad', () => vai('t1')], ['Trazer um timbre meu', () => vai('t5')]] }),
-    t3: () => ({ t: 'O timbre está no pad!', p: ['Quer trocar mais algum?'], bts: [['Trocar outro', () => vai('t1')], ['Enviar para o teclado', () => vai('t4'), 1]] }),
-    cheio: () => ({ aba: 'timbres', alvo: '#espaco', t: 'Os timbres não couberam', p: ['Use um dos botões deste quadro ou troque por um timbre menor.', 'O PIANO é o que mais ocupa. Para tirar um timbre, clique no × do pad.'], bts: [['Trocar outro', () => vai('t1')], ['Já resolvi', () => vai(falta() ? 'cheio' : 't3'), 1]] }),
+    t1: () => ({ aba: 'timbres', alvo: fm() ? '#fmteclas' : '#dpads', t: fm() ? 'Clique na tecla que você quer mudar' : 'Clique no pad que você quer mudar', p: [fm() ? 'No FM-1, cada tecla branca guarda um timbre. A 9 em diante vem livre.' : 'Use os pads de cima: cada um guarda um timbre.'], bts: [['Enviar para o teclado', () => vai(falta() ? 'cheio' : 't4')], ['Voltar', () => vai('menu')]] }),
+    t2: () => ({ aba: 'timbres', alvo: '#lib', t: 'Agora escolha o timbre', p: ['Clique em uma categoria e no nome de um timbre para ouvir nas teclas. Gostou? Clique em ' + (fm() ? '“Pôr na tecla”.' : '“Pôr no pad”.')],
+      bts: [[fm() ? 'Escolher outra tecla' : 'Escolher outro pad', () => vai('t1')], ['Trazer um timbre meu', () => vai('t5')]] }),
+    t3: () => ({ t: fm() ? 'O timbre está na tecla!' : 'O timbre está no pad!', p: ['Quer trocar mais algum?'], bts: [['Trocar outro', () => vai('t1')], ['Enviar para o teclado', () => vai('t4'), 1]] }),
+    cheio: () => ({ aba: 'timbres', alvo: '#espaco', t: 'Os timbres não couberam', p: ['Use um dos botões deste quadro ou troque por um timbre menor.', fm() ? 'O PIANO é o que mais ocupa. Para tirar um timbre, clique na tecla dele e em “Tirar desta tecla”.' : 'O PIANO é o que mais ocupa. Para tirar um timbre, clique no × do pad.'], bts: [['Trocar outro', () => vai('t1')], ['Já resolvi', () => vai(falta() ? 'cheio' : 't3'), 1]] }),
     t4: () => ({ aba: 'timbres', alvo: '.passo .enviar', t: 'Ligue o teclado no USB e clique aqui', p: ['Feche outros programas que usem o teclado.', 'Se o Chrome perguntar dos dispositivos MIDI, clique em Permitir.'] }),
     t5: () => ({ aba: 'timbres', alvo: '.imp', t: 'Traga o seu timbre', p: ['Pode ser do DX7 (.syx), um SoundFont (.sf2) ou uma nota gravada. O timbre aparece na biblioteca, em “Seus timbres”.'], bts: [['Já está na biblioteca', () => vai('t2'), 1], ['Voltar', () => vai('t2')]] }),
     /* controlador */
@@ -105,8 +106,10 @@
     versao: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Clique aqui', p: ['Assim eu vejo qual firmware está no seu teclado.', 'Se o Chrome perguntar dos dispositivos MIDI, clique em Permitir.'] }),
     nada: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Não achei o teclado', p: ['Confira se ele está ligado e se o cabo está firme. Se estiver tudo certo, troque o cabo ou a porta USB.', 'Depois clique aqui de novo.'] }),
     semmidi: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'O Chrome não deixou', p: ['Clique no ícone ao lado do endereço do site e deixe “Dispositivos MIDI” em Permitir.', 'Depois clique aqui de novo.'] }),
-    estranho: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Este não é o teclado certo', p: ['O Stage 37 é só para o SMK-37 Pro, o SMK-37 Elite e o MKE-P37. Deixe só o seu teclado ligado no USB e clique aqui de novo.'] }),
+    estranho: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: fm() ? 'Não reconheci este aparelho' : 'Este não é o teclado certo', p: ['O Stage 37 é só para o SMK-37 Pro, o SMK-37 Elite, o MKE-P37 e o FM-1. Deixe só o seu teclado ligado no USB e clique aqui de novo.'] }),
     presa: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Desligue e ligue o teclado', p: ['Ele ficou parado no meio de outra atualização. Quando a tela voltar, clique aqui de novo.'] }),
+    antigofm: () => ({ aba: 'instalar', alvo: '#gv15', t: 'Seu FM-1 precisa do V15 antes', p: ['O Stage 37 instala saindo do firmware original V15 da M-VAVE. Coloque ele pelo programa M-UPGRADE, que está na página de downloads da M-VAVE.'],
+      bts: [['Já está no V15', () => vai('versao'), 1]] }),
     antigo: () => ({ aba: 'instalar', alvo: '#v016 > summary', t: 'Seu teclado precisa do V016 antes', p: ['Ele está com um firmware mais antigo, e assim o Stage 37 não instala. O V016 é o firmware original da M-VAVE.', 'Você pode usar o programa da M-VAVE, que é o caminho oficial, ou fazer por aqui, que é um jeito novo e ainda em teste.'],
       bts: [['Usar o programa da M-VAVE', () => vai('mupgrade'), 1], ['Fazer por aqui', () => vai('baixa')]] }),
     mupgrade: () => ({ aba: 'instalar', alvo: '#v016 .dentro > p', t: 'Pelo programa da M-VAVE', p: ['Siga o que está neste quadro. Quando o teclado estiver no V016, volte aqui.'], bts: [['Já está no V016', () => vai('versao'), 1]] }),
@@ -115,16 +118,16 @@
     arquivoruim: () => ({ aba: 'instalar', alvo: '#ofsolta', t: 'Esse arquivo não serve', copia: '#ofstatus', p: ['Clique aqui para escolher outro.'], bts: [['Baixar de novo', () => vai('baixa')]] }),
     v016: () => ({ aba: 'instalar', alvo: '#ofinst', t: 'Arquivo certo! Agora clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.'] }),
     instala: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Tudo certo com o teclado. Clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.', plano === 'novo' ? 'O teclado recebe 8 timbres prontos. Depois você troca quando quiser.' : 'Vão os timbres que estão montados no site.'] }),
-    outro: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado está com outro firmware', p: ['Ele não está com o firmware original. Dá para tentar: clique aqui. Se não completar, volte antes ao V016 da M-VAVE.'] }),
+    outro: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado está com outro firmware', p: ['Ele não está com o firmware original. Dá para tentar: clique aqui. Se não completar, volte antes ao ' + (fm() ? 'V15' : 'V016') + ' da M-VAVE.'] }),
     continua: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Vamos terminar a instalação', p: ['O teclado parou no meio de uma instalação. Clique aqui e ela continua.'] }),
     gravando: () => ({ alvo: '#envio', t: 'Estou gravando. Não mexa no cabo!', p: ['Não desligue o teclado e deixe esta aba aberta. Leva alguns minutos, e o teclado reinicia sozinho.'],
       obs: 'Se o navegador travar, não desligue o teclado: feche o Chrome, abra o site de novo e clique em Instalar. A instalação continua.' }),
     parou: () => { const e = oficial ? ['instalar', '#ofinst', '#ofstatus'] : plano === 'tim' ? ['timbres', '.passo .enviar', '#inststatus'] : plano === 'ctl' ? ['controlador', '#ctlpanel .enviar', '#inststatus'] : ['instalar', '#instalar', '#inststatus'];
       return { aba: e[0], alvo: e[1], t: 'Ainda não foi', copia: e[2], p: ['Quando estiver pronto, clique aqui para tentar de novo.'] }; },
     v016ok: () => ({ aba: 'instalar', alvo: '#instalar', t: 'O V016 está no teclado!', p: ['Espere a tela do teclado voltar. Agora clique aqui para instalar o Stage 37.'] }),
-    pronto: () => (plano === 'novo' ? { t: 'Pronto! Seu teclado está com o Stage 37', p: ['Aperte um pad de cima e toque. Cada pad de cima é um timbre, e os de baixo somam um segundo som.'],
+    pronto: () => (plano === 'novo' ? { t: 'Pronto! Seu teclado está com o Stage 37', p: fm() ? ['Ligue a saída MIDI OUT do seu teclado na entrada MIDI IN do FM-1 e toque.', 'Para tocar sem cabo, segure a primeira tecla preta por 1 segundo e escolha o seu teclado na lista do Bluetooth.', 'Cada tecla branca do FM-1 é um timbre. Aperte duas juntas para somar um segundo som.'] : ['Aperte um pad de cima e toque. Cada pad de cima é um timbre, e os de baixo somam um segundo som.'],
       bts: [['Ver o manual', () => { fecha(); location.hash = '#manual'; }, 1], ['Escolher outros timbres', () => { plano = 'tim'; vai('t1'); }], ['Fechar', fecha]] }
-      : { t: 'Pronto! Está tudo no teclado', p: [plano === 'ctl' ? 'Aperte PATCH no teclado para entrar no modo controlador, e de novo para sair.' : 'Quando a tela dele voltar, é só escolher o pad e tocar.'],
+      : { t: 'Pronto! Está tudo no teclado', p: [plano === 'ctl' ? 'Aperte PATCH no teclado para entrar no modo controlador, e de novo para sair.' : fm() ? 'Quando a tela dele voltar, é só escolher o timbre e tocar.' : 'Quando a tela dele voltar, é só escolher o pad e tocar.'],
         bts: [['Fechar', fecha, 1], ['Fazer outra coisa', () => vai('menu')]] }),
     confira: () => ({ t: 'Quase lá', copia: oficial ? '#ofstatus' : '#inststatus', p: ['Quando a tela do teclado voltar, eu confiro de novo.'], bts: [['Conferir', () => vai('versao'), 1], ['Fechar', fecha]] }),
   };
@@ -224,7 +227,7 @@
   addEventListener('stage37', (ev) => {
     if (!passo) return;
     const { que, r } = ev.detail;
-    if (que === 'versao') vai({ nada: 'nada', semmidi: 'semmidi', estranho: 'estranho', antigo: 'antigo', 'ota-mvave': 'presa', 'ota-nosso': 'continua', outro: 'outro', stage: 'stage' }[r] || 'instala');
+    if (que === 'versao') vai({ nada: 'nada', semmidi: 'semmidi', estranho: 'estranho', antigo: fm() ? 'antigofm' : 'antigo', aberto: 'antigofm', 'ota-mvave': 'presa', 'ota-nosso': 'continua', outro: 'outro', stage: 'stage' }[r] || 'instala');
     else if (que === 'pad') { if (passo === 't2') vai(falta() ? 'cheio' : 't3'); }
     else if (que === 'config') { if (passo === 'atuarq') liga(); }
     else if (que === 'smk') { if (passo === 'c5') vai('c6'); }
@@ -243,7 +246,7 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && passo && $('cfm').hidden) fecha(); });
   /* nestes passos o proprio clique da pessoa leva ao seguinte */
   addEventListener('click', (e) => {
-    if (passo === 't1' && e.target.closest('#dpads') && e.target.tagName !== 'EM') setTimeout(() => { if (passo === 't1') vai('t2'); }, 250);
+    if (passo === 't1' && e.target.closest('#dpads, #fmteclas') && e.target.tagName !== 'EM') setTimeout(() => { if (passo === 't1') vai('t2'); }, 250);
     else if (passo === 'c1' && e.target.closest('#dpads, #knobs, #faders, #r_pitch, #r_mod')) setTimeout(() => { if (passo === 'c1') vai('c2'); }, 250);
   }, true);
   /* trocou de aba no meio: o guia sai da frente (o convite continua nas abas) */

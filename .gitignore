@@ -29,6 +29,7 @@
 !/sim/piano_leve.bin
 !/sim/piano_upright.bin
 !/sim/t[0-9]*.txt
+!/sim/f[2-7].txt
 __pycache__/
 *.pyc
 *.exe

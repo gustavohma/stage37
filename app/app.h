@@ -4,7 +4,11 @@
 #include "plat.h"
 
 #define APP_NAME "STAGE 37"
+#if defined(STAGE_BLE) && !(defined(BOARD_SMK37) && BOARD_SMK37)
+#define APP_BIG_FONT FONT_S                  /* FM-1 com Bluetooth: uma letra so nas telas de emergencia, para caberem os timbres (compila.py) */
+#else
 #define APP_BIG_FONT FONT_M                  /* a letra grande de sistema (20 KB) so servia a tela de abertura */
+#endif
 #define APP_SPLASH_RGB RGB(46, 230, 112)
 #define APP_TAGLINE "8 timbres, layer, controlador"
 #define APP_PALETTE 0u

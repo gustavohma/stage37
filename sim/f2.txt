@@ -1,0 +1,99 @@
+# FM-1 como modulo de som: uma tecla branca por timbre, duas juntas o layer; notas pela entrada MIDI (TRS)
+wait 500
+expect main 0
+expect layer 255
+shot f2_0.png
+tapkey w1
+wait 100
+expect main 1
+key w1 down
+wait 60
+key w2 down
+wait 60
+key w2 up
+key w1 up
+wait 100
+expect main 1
+expect layer 2
+shot f2_1.png
+tapkey w1
+wait 100
+expect layer 255
+tapkey w0
+wait 100
+expect main 0
+midi TRS 90 3C 64
+midi TRS 90 40 64
+wait 300
+expect voices 2
+midi TRS 80 3C 00
+midi TRS 80 40 00
+wait 2500
+tap EDIT
+wait 100
+expect page 1
+turn K1 -5
+wait 100
+expect lmain 75
+shot f2_2.png
+turn SELECT 1
+wait 100
+expect page 2
+turn K2 3
+wait 100
+expect eq1 3
+shot f2_3.png
+tap GLO
+wait 100
+expect menu 1
+turn K3 2
+wait 100
+expect transp 2
+shot f2_4.png
+tap GLO
+wait 100
+expect menu 0
+turn SELECT -5
+wait 100
+expect page 0
+tap LFO
+wait 100
+expect fast 1
+key w0 down
+wait 60
+key w3 down
+wait 60
+key w3 up
+key w0 up
+wait 100
+expect layer 3
+tap SEL
+wait 100
+expect edit 1
+turn K1 5
+wait 100
+expect ltone 25
+tap OCT+
+wait 100
+expect loct 1
+shot f2_5.png
+press SAVE
+wait 3300
+release SAVE
+wait 100
+expect has 1
+turn PRESET 1
+wait 100
+expect main 1
+turn ALGO -1
+wait 100
+expect layer 2
+midi TRS B0 40 7F
+midi TRS 90 3C 64
+wait 200
+midi TRS 80 3C 00
+wait 300
+expect voices 2
+midi TRS B0 40 00
+wait 6000
+expect voices 0

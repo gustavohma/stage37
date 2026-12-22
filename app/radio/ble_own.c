@@ -7,14 +7,31 @@
  * (Marcus Padrini, GPL-3.0-only). O resto do firmware nao ve nada disto: so as funcoes stage_ble_* la embaixo.
  *
  * O radio so liga no modo controlador, quando o som dos timbres esta parado: a pilha roda em duas interrupcoes
- * proprias e disputa o processador e a RAM com o motor de som. */
+ * proprias e disputa o processador e a RAM com o motor de som.
+ *
+ * No FM-1 (STAGE_MODULO) e o contrario: ele e o modulo de som e recebe as notas. Um celular ou computador se conecta nele,
+ * ou ele procura um teclado com Bluetooth MIDI e se conecta (um dos dois por vez). O som fica mudo no primeiro segundo
+ * do radio (stage_ble_mudo): a calibracao puxa corrente e o que se le da flash nessa hora pode vir errado (radio.c). */
+#if defined(BOARD_SMK37) && BOARD_SMK37
+#define STAGE_MODULO 0
+#else
+#define STAGE_MODULO 1
+#endif
 #define FM1B_BLE 1
 #define FM1B_BLE_OWN 1
 #define FM1B_WIFI 0
 #define SHIM_WIFI 0
 #define BLE_DIAG 0
+#if STAGE_MODULO
+#define FM1B_BLE_CENTRAL 1
+#ifndef BLE_CENTRAL
+#define BLE_CENTRAL 1                            /* com pareamento (ha teclado que so fala depois de parear); 3: sem */
+#endif
+#define BLE_DEVICE_NAME "Stage 37 FM-1"
+#else
 #define PLAT_SMK37 1
 #define BLE_DEVICE_NAME "Stage 37"
+#endif
 #define BLE_NAME_HEX 0
 /* nomes que a nossa base (unity.c: radio_none.c, ble_none.c, fm1_irq.h) tambem define: aqui dentro eles ganham outro
  * nome, para cada lado ficar com o seu. O registro de falhas (fm1_crash) daqui fica so para o diagnostico da pilha */
@@ -54,8 +71,20 @@ int app_ble_load(struct plat_ble_rec *r) { (void)r; return 0; }
 int app_ble_save(const struct plat_ble_rec *r) { (void)r; return 0; }
 const uint8_t *plat_chip_uid(void) { return 0; }
 
+#if STAGE_MODULO
+static void ota_wire_send(const uint8_t *b, uint32_t n) { (void)b, (void)n; }   /* (o controle remoto por USB da fm1-base: sem uso) */
+#endif
 #include "radio.c"
 
+#if STAGE_MODULO
+/* o que chega: a pilha (interrupcao de prioridade 2) poe em own_in; o audio (3) le direto dali, a cada 64 amostras, sem
+ * esperar a tela. ble_poll, no laco principal, tambem esvazia own_in: enquanto ele roda (sb_no_poll) o audio nao toca
+ * nela, e o que ele tirou passa por sb_in, lida primeiro (a ordem das notas se mantem) */
+#define SB_IN 128u
+static uint32_t sb_in[SB_IN];
+static volatile uint32_t sb_iw, sb_ir;
+static volatile uint8_t sb_no_poll, sb_mudo;
+#endif
 static uint8_t sb_ativo, sb_trilhos, sb_tentou;   /* sb_tentou: as tensoes ja foram pedidas uma vez */
 
 /* as tensoes do radio, na ordem do firmware de fabrica (antes da primeira calibracao). O relogio do chip tem de ser o de
@@ -80,10 +109,19 @@ static void sb_energia(void)
 int stage_ble_liga(int on)
 {
     if (on && !sb_ativo) {
+#if STAGE_MODULO
+        if (ble_state == BLE_OFF && !(sb_tentou && !sb_trilhos))
+            sb_mudo = 1;                         /* o radio vai calibrar */
+        RING_PUBLISH();
+#endif
         if (!sb_tentou)
             sb_energia();
-        if (!sb_trilhos)
+        if (!sb_trilhos) {
+#if STAGE_MODULO
+            sb_mudo = 0;
+#endif
             return 0;
+        }
         plat_ble_enable(1);
         plat_ble_start();
         sb_ativo = 1;
@@ -92,6 +130,11 @@ int stage_ble_liga(int on)
         ble_poll();
         radio_clean_exit();
         sb_ativo = 0;
+#if STAGE_MODULO
+        RING_PUBLISH();
+        oi_r = oi_w, sb_ir = sb_iw;              /* nada velho para a proxima vez (com sb_ativo em 0 o audio nao le) */
+        sb_mudo = 0;
+#endif
     }
     return sb_ativo;
 }
@@ -108,10 +151,25 @@ void stage_ble_poll(void)
         sb_r = sb_w;
         return;
     }
-    ble_poll();
     uint32_t p, de;
+#if STAGE_MODULO
+    sb_no_poll = 1;
+    RING_PUBLISH();
+    ble_poll();
+    while (sb_iw - sb_ir < SB_IN && ble_midi_in(&p, &de)) {
+        sb_in[sb_iw % SB_IN] = p;
+        RING_PUBLISH();
+        sb_iw = sb_iw + 1u;
+    }
+    RING_PUBLISH();
+    sb_no_poll = 0;
+    if (sb_mudo && !radio_quiet)
+        sb_mudo = 0;
+#else
+    ble_poll();
     for (unsigned i = 0; i < 16 && ble_midi_in(&p, &de); i++) {
     }
+#endif
     if (!plat_ble_connected()) {
         sb_r = sb_w;
         return;
@@ -142,3 +200,33 @@ int stage_ble_envia(uint32_t st, uint32_t d1, uint32_t d2)
     plat_unlock(f);
     return (int)ok;
 }
+
+#if STAGE_MODULO
+/* a proxima mensagem que chegou (do audio), no formato do USB; 0: nenhuma */
+int stage_ble_recebe(uint32_t *pkt)
+{
+    if (!sb_ativo)
+        return 0;
+    if (sb_ir != sb_iw) {
+        *pkt = sb_in[sb_ir % SB_IN];
+        RING_PUBLISH();
+        sb_ir = sb_ir + 1u;
+        return 1;
+    }
+    if (sb_no_poll || oi_r == oi_w)
+        return 0;
+    *pkt = own_in[oi_r % IQ].pkt & ~0xF0u;
+    RING_PUBLISH();
+    oi_r = oi_r + 1u;
+    return 1;
+}
+int stage_ble_mudo(void) { return sb_mudo; }
+
+/* o teclado sem fio (o FM-1 procura e se conecta); tudo do laco principal */
+void stage_ble_procura(int on) { plat_ble_scan(on); }
+int stage_ble_achado(int i, char *nome) { return plat_ble_found(i, nome, 0); }   /* nome: 21 bytes */
+int stage_ble_conecta(int i) { return plat_ble_connect(i); }                     /* 0: tentando */
+void stage_ble_solta(void) { plat_ble_disconnect(); }
+int stage_ble_aparelho(void) { return sb_ativo ? plat_ble_device() : 0; }        /* 0 nada, 1 procurando, 2 e 3 conectando, 4 pronto */
+int stage_ble_codigo(void) { return sb_ativo ? plat_ble_passkey() : -1; }        /* o codigo que o teclado pede (-1: nenhum) */
+#endif

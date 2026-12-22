@@ -1,10 +1,11 @@
 # Stage 37
 
-*In English:* Stage 37 is a free, open-source (GPL-3.0) stage-keyboard firmware for the **M-VAVE SMK-37 Pro** (also built for the SMK-37 Elite and the MKE-P37, the same keyboard under other names; those two builds are new and still being tested on real devices): up to 16 sounds on the top pads, in two banks (acoustic piano, DX piano, electric piano, organ with Leslie, strings, pads, synth leads), a second sound layered from the bottom pads, and scale, chord, arpeggiator and note repeat, and a MIDI controller mode on the PATCH button. You choose the sounds and install over USB on the project page, https://williamteclado.github.io/stage37/ (in Portuguese). Unofficial, not affiliated with M-VAVE.
+*In English:* Stage 37 is a free, open-source (GPL-3.0) stage-keyboard firmware for the **M-VAVE SMK-37 Pro** (also built for the SMK-37 Elite and the MKE-P37, the same keyboard under other names; those two builds are new and still being tested on real devices): up to 16 sounds on the top pads, in two banks (acoustic piano, DX piano, electric piano, organ with Leslie, strings, pads, synth leads), a second sound layered from the bottom pads, and scale, chord, arpeggiator and note repeat, and a MIDI controller mode on the PATCH button. There is also a version for the **M-VAVE FM-1**, new and still being tested, that turns it into a sound module: 16 sounds on the white keys, played from another keyboard over MIDI IN, USB or Bluetooth MIDI. You choose the sounds and install over USB on the project page, https://williamteclado.github.io/stage37/ (in Portuguese). Unofficial, not affiliated with M-VAVE.
 
 ---
 
 Firmware de palco, gratuito e aberto, para o teclado **M-VAVE SMK-37 Pro**. Há também versões para o **SMK-37 Elite** e o **MKE-P37** (o mesmo teclado com outro nome), novas e ainda em teste em aparelho de verdade.
+O **FM-1** também tem a sua versão, como módulo de som.
 
 - Até 16 timbres nos pads de cima, em dois bancos (8 já vêm prontos e o segundo banco vem vazio): piano acústico, DX, piano elétrico, órgão com Leslie, strings, pads, solos de synth.
 - Layer nos pads de baixo: um segundo timbre somado ao primeiro, com volume, cutoff, reverb e oitava próprios.
@@ -16,6 +17,17 @@ Firmware de palco, gratuito e aberto, para o teclado **M-VAVE SMK-37 Pro**. Há 
 
 Firmware não oficial, sem ligação com a M-VAVE. Instale por sua conta e faça backup antes; a aba Instalar do site
 mostra como.
+
+## Stage 37 no FM-1
+
+No FM-1 o Stage 37 é um módulo de som: quem toca é outro teclado, ligado no MIDI IN, no USB ou no Bluetooth. Esta versão é
+nova e ainda está em teste.
+
+- Cada tecla branca é um timbre: são 16 lugares, 8 já vêm prontos. Duas teclas juntas ligam o layer.
+- Bluetooth: segurar a primeira tecla preta por 1 segundo procura os aparelhos de Bluetooth MIDI ligados por perto e mostra a lista na tela. O FM-1 também aceita a conexão de um celular ou computador.
+- Arpejador, repetição de notas, escala, acorde, equalizador e Program Change de 1 a 16.
+- Se os timbres não couberem, o site oferece instalar sem o Bluetooth e ganhar 33 KB.
+- A primeira instalação sai do firmware original V15 da M-VAVE. O modo controlador e o pendrive são só do SMK-37.
 
 ## Versão 1.2.0
 
@@ -51,7 +63,7 @@ O processador do SMK-37 é pequeno. Um timbre por vez toca sem problemas. Em lay
 | `app/` | O firmware: telas e controles (`app.c`), o motor de som (`dsp/palco.c`) e os motores vindos de outros projetos (`dsp/gpl/`). |
 | `base/` | A plataforma do teclado: fm1-base e felucca-bsp (MPL-2.0). |
 | `docs/` | O site, do jeito que está no ar, com os firmwares compilados em `docs/fw/`. |
-| `sim/` | Compilação (`compila.py`), roteiros de teste do simulador (`t*.txt`) e os testes do pacote de instalação. |
+| `sim/` | Compilação (`compila.py`), roteiros de teste do simulador (`t*.txt`; no FM-1, `f*.txt`) e os testes do pacote de instalação. |
 | `web/` | A cola que leva o motor de som para o navegador (WebAssembly). |
 
 ## Compilar
@@ -63,6 +75,7 @@ que não fazem parte deste repositório; `base/README.md` explica o que a plataf
 python sim/compila.py --sem-banco      # gera app/build/smk37/stage37.bin (SMK-37 Pro)
 python sim/compila.py --sem-banco --model elite   # SMK-37 Elite (ou --model mke: MKE-P37)
 python sim/compila.py --sem-banco --ble --pendrive  # com Bluetooth e pendrive, como o site entrega no Pro e no Elite
+python sim/compila.py --sem-banco --fm1 --ble       # FM-1, com Bluetooth (sem --ble: sem ele)
 sh sim.sh sim/t2.txt saida             # compila o simulador e roda um roteiro de teste
 ```
 

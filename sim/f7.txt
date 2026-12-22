@@ -1,0 +1,137 @@
+# FM-1: o layer com duas teclas juntas, com todas as ordens de dedo
+wait 500
+# as duas quase no mesmo instante: a primeira e o timbre
+key w2 down
+key w3 down
+wait 80
+key w2 up
+key w3 up
+wait 100
+expect main 2
+expect layer 3
+# a do timbre de agora primeiro: ele fica e o layer troca
+key w2 down
+key w1 down
+wait 80
+key w1 up
+key w2 up
+wait 100
+expect main 2
+expect layer 1
+# a do layer primeiro: os dois trocam de lugar
+key w1 down
+wait 40
+key w2 down
+wait 40
+key w2 up
+key w1 up
+wait 100
+expect main 1
+expect layer 2
+key w2 down
+wait 40
+key w1 down
+wait 40
+key w1 up
+key w2 up
+wait 100
+# o mesmo par de novo: continua
+key w2 down
+wait 40
+key w1 down
+wait 40
+key w2 up
+key w1 up
+wait 100
+expect main 2
+expect layer 1
+# a tecla do layer sozinha: vira o timbre, sem layer
+tapkey w1
+wait 100
+expect main 1
+expect layer 255
+# outro timbre sozinho tira o layer na hora
+key w1 down
+wait 40
+key w3 down
+wait 40
+key w1 up
+key w3 up
+wait 100
+expect layer 3
+tapkey w0
+wait 100
+expect main 0
+expect layer 255
+# segurar a do timbre 3 s salva e nao tira o layer
+key w0 down
+wait 40
+key w3 down
+wait 40
+key w3 up
+wait 3500
+expect has 0
+key w0 up
+wait 100
+expect layer 3
+key w0 down
+wait 3300
+expect has 1
+key w0 up
+wait 100
+expect main 0
+expect layer 3
+# desistir de salvar (soltar depois de 1 s) tambem nao tira
+key w0 down
+wait 1500
+key w0 up
+wait 100
+expect layer 3
+# uma terceira tecla com a do timbre segura: o layer passa para ela
+key w0 down
+wait 40
+key w3 down
+wait 40
+key w2 down
+wait 40
+key w2 up
+key w3 up
+key w0 up
+wait 100
+expect main 0
+expect layer 2
+# dois orgaos (5 e 6): um so por vez, e o timbre fica
+tapkey w4
+wait 100
+key w4 down
+wait 40
+key w5 down
+wait 40
+shot f7_0.png
+key w5 up
+key w4 up
+wait 100
+expect main 4
+expect layer 255
+# com notas soando: trocar e somar nao deixa nota presa
+midi TRS 90 3C 64
+midi TRS 90 40 64
+wait 200
+key w0 down
+wait 40
+key w3 down
+wait 40
+key w0 up
+key w3 up
+wait 200
+tapkey w1
+wait 200
+midi TRS 80 3C 00
+midi TRS 80 40 00
+wait 6000
+expect voices 0
+# SEL sem layer explica como ligar
+tap SEL
+wait 100
+shot f7_1.png
+expect edit 0

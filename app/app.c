@@ -23,23 +23,33 @@
 
 /* O mesmo firmware no FM-1, como MODULO DE SOM: as notas chegam pela entrada MIDI IN (TRS) ou pelo USB, de outro
  * teclado; o FM-1 nao toca pelas proprias teclas e nao tem modo controlador.
- *   teclas brancas 1-8           o timbre principal; 9-16: o layer (a mesma de novo desliga); segurar a do timbre 3 s: salva
- *   K1-K4                        4 paginas (SELECT ou EDIT): TIMBRE cutoff, ataque, release, efeito (do timbre ou do layer: SEL)
- *                                MISTURA volume e reverb do timbre e do layer; EQ grave, medio, agudo; GERAL sala, velocity, tom
+ *   teclas brancas 1-16          um timbre em cada uma. Uma sozinha: so ele (o layer sai); outra junto com a do timbre: o layer.
+ *                                Segurar a do timbre 3 s: salva os ajustes dele (e nao mexe no layer)
+ *   teclas pretas                sem funcao (no firmware com Bluetooth, segurar a primeira 1 s abre a tela dele)
+ *   K1-K4                        3 paginas (SELECT ou EDIT): TIMBRE cutoff, ataque, release, efeito (do timbre ou do layer: SEL)
+ *                                MISTURA volume e reverb do timbre e do layer; EQ grave, medio, agudo
+ *   ARP  SEQ  PLAY  REC          arpejador, repetir notas, escala e acorde: um toque liga ou desliga, segurar 3 s abre os ajustes
+ *                                (PLAY seguro + uma nota do outro teclado: a tonica)
+ *   GLO                          os ajustes: canal MIDI que ele ouve, velocity, tom e sala do reverb; tambem a carga do processador
  *   PRESET / ALGORITHM           o timbre / o layer, um a um        MASTER  o volume geral
- *   OCTAVE -/+  a oitava do timbre (ou do layer, SEL)   LFO  Leslie   ARP  segura as notas   FX  panico
- *   SAVE 3 s  salva os ajustes do timbre   ENV 3 s  o timbre volta ao de fabrica   HOME  a carga do processador */
+ *   OCTAVE -/+  a oitava do timbre (ou do layer, SEL)   LFO  Leslie   HOME  segura as notas   FX  panico
+ *   SAVE 3 s  salva os ajustes do timbre   ENV 3 s  o timbre volta ao de fabrica
+ * As notas que chegam entram em "dedos" (plat_keybed, aqui embaixo) e dai seguem o caminho das teclas do SMK-37. */
 #if defined(BOARD_SMK37) && BOARD_SMK37
 #define STAGE_SMK 1
 #define fm_hold 0u
+#define K_NOTA(k) (48 + (int)(k))
 #else
 #define STAGE_SMK 0
-#define SMK_NKEYBED 1
+#define SMK_NKEYBED 32                       /* os dedos: as notas do outro teclado que estao seguras */
+#define K_NOTA(k) ((int)dedo_n[k])
 enum { SB_KNOB_BANK, SB_FADER_BANK, SB_LEFT, SB_RIGHT, NSB };
 enum { SMK_PADS_OWN = 2 };
-static uint64_t plat_keybed(void) { return 0u; }
-static uint64_t plat_keybed_hits(void) { return 0u; }
-static int plat_keybed_vel(int k) { (void)k; return 0; }
+static uint8_t dedo_n[SMK_NKEYBED], dedo_v[SMK_NKEYBED];   /* so o audio mexe: a nota e a forca de cada dedo */
+static uint32_t dedo_ag, dedo_hit;           /* os seguros; os que tocaram desde a ultima leitura */
+static uint64_t plat_keybed(void) { return dedo_ag; }
+static uint64_t plat_keybed_hits(void) { uint32_t h = dedo_hit; dedo_hit = 0; return h; }
+static int plat_keybed_vel(int k) { return dedo_v[k]; }
 static int plat_battery_raw(void) { return 0; }
 static uint32_t plat_smk_buttons(void) { return 0u; }
 static void plat_smk_leds(uint32_t lit) { (void)lit; }
@@ -116,11 +126,16 @@ static void poe_salvo(int s, int v)
     uint8_t *h = s < NB1 ? &set.has : &set.has2, b = (uint8_t)(1u << (s & 7));
     *h = (uint8_t)(v ? *h | b : *h & ~b);
 }
-#define NUSO (STAGE_SMK ? NSLOT : NB1)       /* o FM-1 escolhe pelas teclas: so o banco 1 */
+#define NUSO NSLOT
 static uint8_t set_dirty;
 static uint32_t set_at;
 
-static const char *const FXN[7] = {"EFEITO", "CHORUS", "TREMOLO", "LESLIE", "ABERTURA", "AMBIENTE", "SHIMMER"};
+#if STAGE_SMK
+#define ROT_ABERTURA "ABERTURA"
+#else
+#define ROT_ABERTURA "EST\xC9" "REO"     /* no FM-1 os quatro nomes ficam lado a lado: ABERTURA encostava em RELEASE */
+#endif
+static const char *const FXN[7] = {"EFEITO", "CHORUS", "TREMOLO", "LESLIE", ROT_ABERTURA, "AMBIENTE", "SHIMMER"};
 static const uint8_t FXD[7] = {50, 45, 35, 0, 50, 60, 60};   /* Leslie: comeca lento */
 static const char *const CURVA[4] = {"LEVE", "NORMAL", "PESADO", "FIXO"};
 /* modo controlador: o mapa vem do banco (montado no site); sem ele, estes valores. Botoes: K1..K8 (o K5 e o volume
@@ -474,25 +489,62 @@ int stage_ble_liga(int on);
 void stage_ble_poll(void);
 int stage_ble_estado(void);
 int stage_ble_envia(uint32_t st, uint32_t d1, uint32_t d2);
+#if !STAGE_SMK                                /* FM-1: recebe notas e procura teclados */
+int stage_ble_recebe(uint32_t *pkt);
+int stage_ble_mudo(void);
+void stage_ble_procura(int on);
+int stage_ble_achado(int i, char *nome);
+int stage_ble_conecta(int i);
+void stage_ble_solta(void);
+int stage_ble_aparelho(void);
+int stage_ble_codigo(void);
+#endif
 #define BLE_ENVIA(st, d1, d2) stage_ble_envia(st, d1, d2)
 #else
 #define BLE_ENVIA(st, d1, d2) ((void)0)
 #ifdef PLAT_HOST
 static uint8_t ble_quer, ble_faz;            /* ble_faz: um aparelho de mentira conectado ("expect ble_conecta 1" / "ble_sai 0" no roteiro) */
-static int stage_ble_estado(void) { return !(set.ctrl && ble_quer) ? 0 : ble_faz ? 2 : 1; }
+static int stage_ble_estado(void) { return !((set.ctrl || !STAGE_SMK) && ble_quer) ? 0 : ble_faz ? 2 : 1; }
+#if !STAGE_SMK                                /* dois teclados de mentira; as notas deles sao o "midi BLE" do roteiro */
+static uint8_t ble_ap;
+static uint32_t ble_ap_t;                    /* desde quando procura: um aparelho aparece com 1 s, o outro com 2 s */
+static int stage_ble_recebe(uint32_t *pkt) { (void)pkt; return 0; }
+static int stage_ble_mudo(void) { return 0; }
+static void stage_ble_procura(int on) { if (ble_ap < 2) ble_ap = on ? 1 : 0, ble_ap_t = plat_ms(); }
+static int stage_ble_achado(int i, char *nome)
+{
+    static const char *const N[2] = {"Stage 37", "Teclado BT"};
+    int k = 0;
+    if (!ble_quer || i < 0 || i > 1 || plat_ms() - ble_ap_t < (i ? 2000u : 1000u))
+        return 0;
+    do nome[k] = N[i][k]; while (N[i][k++]);
+    return 1;
+}
+static int stage_ble_conecta(int i) { (void)i; ble_ap = 4; return 0; }
+static void stage_ble_solta(void) { ble_ap = 0; }
+static int stage_ble_aparelho(void) { return ble_quer ? ble_ap : (ble_ap = 0); }
+static int stage_ble_codigo(void) { return -1; }
+#endif
 #else
 static int stage_ble_estado(void) { return 0; }
 #endif
 #endif
 /* o botao BT e a linha BLUETOOTH dos ajustes: so no firmware com Bluetooth (compila.py --ble) e no simulador */
-#if defined(STAGE_BLE) || defined(PLAT_HOST)
+#if defined(STAGE_BLE) || (defined(PLAT_HOST) && !defined(SIM_SEM_BT))
 #define TEM_BLE 1
 #else
 #define TEM_BLE 0
 #endif
+#define BT_MOD (TEM_BLE && !STAGE_SMK)       /* o Bluetooth do FM-1: recebe (a segunda pagina do GLO) */
 #if TEM_BLE
 static uint8_t ble_quer;                     /* o Bluetooth no modo controlador (segurar o botao BT). Comeca desligado a cada partida: se o radio
                                              * derrubar o teclado, ele volta sem radio (nada de reiniciar em roda) */
+#endif
+#if BT_MOD
+static uint8_t bt_on;                        /* 1: um celular, computador ou teclado esta conectado */
+static uint8_t bt_sel;                       /* a linha escolhida na tela do Bluetooth */
+static char bt_nome[21];                     /* o que esta conectado (ou tentando) */
+static uint8_t bt_espera;                    /* 1: parou de procurar para um celular ou computador achar o FM-1 (os dois juntos nao dao) */
 #endif
 static void midi_ch(uint32_t st, uint32_t d1, uint32_t d2)
 {
@@ -555,6 +607,8 @@ static uint32_t kmask_get(void)
 static void midi_many(uint32_t mask, uint32_t st, uint32_t d1, uint32_t d2)   /* a mesma mensagem em cada canal de mask */
 {
     uint32_t c;
+    if (!STAGE_SMK)                          /* o FM-1 e um modulo: nao manda MIDI */
+        return;
     for (c = 0; c < 16u; c++)
         if (mask >> c & 1u)
             midi_ch(st | c, d1, d2);
@@ -650,7 +704,7 @@ static void arp_toca(uint32_t km, int snd)   /* um passo */
     uint8_t nt[48], vl[48], t[ACO_MAX];
     int c = 0, i, j, h, m, tot, per, a = 0, b, modo = arp.on == 2 ? 5 : set.ar_modo, no = arp.on == 2 ? 1 : set.ar_oct + 1;
     for (i = 0; i < arp.n; i++) {
-        m = notas_de(48 + arp.k[i] + (snd ? 0 : 12 * set.octave), t);
+        m = notas_de(K_NOTA(arp.k[i]) + (snd ? 0 : 12 * set.octave), t);
         for (j = 0; j < m; j++) {
             for (h = 0; h < c && nt[h] != t[j]; h++)
                 ;
@@ -745,9 +799,7 @@ static void keybed_poll(void)
     int snd = !set.ctrl;
     uint32_t km = kmask;
 #if !STAGE_SMK
-    (void)hits, (void)now, (void)off, (void)k, (void)pw, (void)mw, (void)snd, (void)km;
-    pk_leslie(set.fast || au.mod_sent > 76); /* FM-1: as teclas nao tocam; o Leslie pelo LFO ou pela roda do outro teclado */
-    return;
+    pk_leslie(set.fast || au.mod_sent > 76); /* FM-1: o Leslie pelo LFO ou pela roda do outro teclado */
 #endif
     if (km != au.km) {                       /* os canais mudaram: os que sairam voltam ao repouso, os que entraram recebem as rodas e o pedal de agora */
         uint32_t out = au.km & ~km, in = km & ~au.km;
@@ -778,14 +830,14 @@ static void keybed_poll(void)
                 au.gk = (now & 0xFFFFu & ~(uint32_t)b) ? au.gk | 1u << k : 1u << k;
                 glob_req = au.gk | 1u << 31;
             }
-        } else if ((hits & b) && esc_held && k >= 24u && k < 36u) {
-            esc_req = (k - 24u) | 1u << 31;
+        } else if ((hits & b) && esc_held && (!STAGE_SMK || (k >= 24u && k < 36u))) {
+            esc_req = (STAGE_SMK ? k - 24u : (uint32_t)K_NOTA(k) % 12u) | 1u << 31;
         } else if ((hits & b) && arp.on) {
             arp_poe(k);
         } else if (hits & b) {
             uint32_t v = touch_tab[plat_keybed_vel((int)k) & 127], nt, x;
             int i;
-            au.key_n[k] = (uint8_t)notas_de(48 + (int)k + (snd ? 0 : 12 * set.octave), au.key_note[k]);   /* nos timbres a oitava e de cada camada */
+            au.key_n[k] = (uint8_t)notas_de(K_NOTA(k) + (snd ? 0 : 12 * set.octave), au.key_note[k]);   /* nos timbres a oitava e de cada camada */
             for (i = 0; i < au.key_n[k]; i++) {
                 nt = au.key_note[k][i];
                 x = outra_tecla(k, nt);      /* ja soa por outra tecla: toca de novo */
@@ -863,12 +915,60 @@ static void keybed_poll(void)
         }
     }
 }
+#if !STAGE_SMK
+static volatile uint32_t pc_req;             /* Program Change do outro teclado: o timbre + 1 (a tela troca) */
+static void dedo_toca(uint32_t n, uint32_t v)
+{
+    uint32_t k, a, usa = 0;
+    for (k = 0; k < SMK_NKEYBED && !((dedo_ag >> k & 1u) && dedo_n[k] == n); k++)
+        ;
+    if (k == SMK_NKEYBED) {                  /* um dedo livre; os que o arpejador guarda (SEGURAR) por ultimo */
+        for (a = 0; a < arp.n; a++)
+            usa |= 1u << arp.k[a];
+        a = dedo_ag | dedo_hit;
+        if (!~(a | usa))
+            usa = 0;
+        for (k = 0; k < SMK_NKEYBED && ((a | usa) >> k & 1u); k++)
+            ;
+        if (k == SMK_NKEYBED)
+            return;
+    }
+    dedo_n[k] = (uint8_t)n, dedo_v[k] = (uint8_t)v;
+    dedo_ag |= 1u << k, dedo_hit |= 1u << k;
+}
+static void dedo_solta(uint32_t n)
+{
+    uint32_t k;
+    for (k = 0; k < SMK_NKEYBED; k++)
+        if (dedo_n[k] == n)
+            dedo_ag &= ~(1u << k);
+}
+#endif
 static void midi_poll(void)
 {
     uint32_t pkt;
     int port;
+#if BT_MOD
+    while (plat_midi_in(&pkt, &port) || stage_ble_recebe(&pkt)) {
+#else
     while (plat_midi_in(&pkt, &port)) {
+#endif
         uint32_t st = (pkt >> 8) & 0xF0u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
+#if !STAGE_SMK
+        if (st < 0x80u || st == 0xF0u || (set.och[0] && ((pkt >> 8) & 15u) + 1u != set.och[0]))
+            continue;                        /* so o canal escolhido no GLO (0: todos) */
+        if (st == 0x90u || st == 0x80u) {
+            if (st == 0x90u && d2)
+                dedo_toca(d1, d2);
+            else
+                dedo_solta(d1);
+            continue;
+        }
+        if (st == 0xC0u)
+            pc_req = d1 + 1u;
+        if (st == 0xB0u && (d1 == 120u || d1 == 123u))
+            dedo_ag = dedo_hit = 0, arp_limpa();
+#endif
         if (set.ctrl)
             continue;                        /* no modo controlador o som interno fica calado */
         if ((st == 0x90u || st == 0x80u) && (au.kb_note[d1 >> 5] >> (d1 & 31u) & 1u))
@@ -901,7 +1001,11 @@ static void events_poll(void)
         case EV_LAYER: pk_part(1, v); break;
         case EV_LOCT: pk_part_oct(1, (v - 2) * 12); break;
         case EV_MOCT: pk_part_oct(0, (v - 2) * 12); break;
-        case EV_OFF: arp_limpa(), pk_all_off(); break;
+        case EV_OFF:
+#if !STAGE_SMK
+            dedo_ag = dedo_hit = 0, au.midi_sus = 0;
+#endif
+            arp_limpa(), pk_all_off(); break;
         }
     }
 }
@@ -912,12 +1016,23 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t s, i;
     float g = master_g * 8300000.0f;
     (void)master_q12;
+#if BT_MOD
+    if (stage_ble_mudo()) {                  /* o radio calibrando (1 s): silencio, sem ler a flash dos timbres */
+        for (i = 0; i < 2u * n; i++)
+            lr[i] = 0;
+        gain_now = 0.0f;
+        return;
+    }
+#endif
     for (s = 0; s + PK_BLK <= n; s += PK_BLK) {
         int sus;
         if (!(s & 63u)) {
             events_poll();
+            if (!STAGE_SMK)
+                midi_poll();                 /* FM-1: as notas que chegaram tocam neste bloco */
             keybed_poll();
-            midi_poll();
+            if (STAGE_SMK)
+                midi_poll();
             sus = au.jack | au.midi_sus | (int)fm_hold;
             if (sus != au.sus) {
                 au.sus = sus;
@@ -1219,6 +1334,9 @@ static void draw_head(void)
 #if PEN
                 pen.atual >= 0 ? "STAGE 37  \xB7  PENDRIVE \xBB" :
 #endif
+#if BT_MOD
+                bt_on == 1 ? "STAGE 37  \xB7  BT" :
+#endif
                 ui.tb ? "STAGE 37  \xB7  BANCO 2" : "STAGE 37", K_VERDE);
         int o = set.ctrl ? set.octave : set.moct;
         if (set.transp) {
@@ -1232,6 +1350,13 @@ static void draw_head(void)
             if (o > 0) cat_(t, "+");
             num_(t, o);
         }
+#if !STAGE_SMK
+        if (!t[0] && !sem_banco) {            /* FM-1: qual das tres paginas dos knobs (SELECT ou EDIT troca) */
+            cat_(t, "KNOBS ");
+            num_(t, ui.page + 1);
+            cat_(t, "/3");
+        }
+#endif
         cv_text(fim - text_w(&F_TXT, t), 4, &F_TXT, t, K_TEXTO);
         if (bat_lvl)
             draw_bat(214, 7);
@@ -1301,7 +1426,7 @@ static void draw_layer(void)
         carta(7, 1, 226, 44, K_FUNDO);
         cv_text(19, 15, &F_TXT, "+  LAYER", K_TEXTO);
         {
-            const char *dica = STAGE_SMK ? "pads de baixo" : "teclas 9 a 16";
+            const char *dica = STAGE_SMK ? "pads de baixo" : "duas teclas juntas";
             cv_text(228 - 9 - text_w(&F_TXT, dica), 15, &F_TXT, dica, K_FRACO);
         }
     } else {
@@ -1348,9 +1473,6 @@ static void draw_knobs(void)
     } else if (!STAGE_SMK && ui.page == 2) {
         lab[0] = "GRAVE", lab[1] = "M\xC9" "DIO", lab[2] = "AGUDO", lab[3] = "";
         val[0] = set.eq[0], val[1] = set.eq[1], val[2] = set.eq[2], val[3] = 0;
-    } else if (!STAGE_SMK && ui.page == 3) {
-        lab[0] = "SALA", lab[1] = "VELOCITY", lab[2] = "TOM", lab[3] = "";
-        val[0] = set.rsize, val[1] = 0, val[2] = set.transp, val[3] = 0;
     } else if (ui.page && ui.edit) {
         lab[0] = "GRAVE", lab[1] = "M\xC9" "DIO", lab[2] = "AGUDO", lab[3] = "MASTER";
         val[0] = set.eq[0], val[1] = set.eq[1], val[2] = set.eq[2], val[3] = set.master;
@@ -1372,7 +1494,7 @@ static void draw_knobs(void)
         int32_t x = 8 + i * 58, a, b, pc = set.ctrl ? ui.cc[ui.kb * 8 + i] * 100 / 127 : val[i];
         int p2 = !set.ctrl && ui.page;
         int eqk = !set.ctrl && (STAGE_SMK ? ui.page && ui.edit : ui.page == 2) && i < 3;   /* o equalizador */
-        int gk = !set.ctrl && (STAGE_SMK ? ui.page && !ui.edit : ui.page == 3);           /* sala, velocity, tom */
+        int gk = !set.ctrl && STAGE_SMK && ui.page && !ui.edit;           /* sala, velocity, tom */
         char t[8] = "";
         if (set.ctrl)
             on = 1;
@@ -1849,7 +1971,7 @@ static void draw_esc(void)
     cv_begin(240, 58, K_FUNDO);
     carta(6, 0, 228, 56, K_CARTA);
     cv_text(18, 8, &F_CAMADA, "ESCALA E ACORDE", K_BRANCO);
-    cv_text(19, 36, &F_TXT, "SCALE ou CHORD: sair (fica ligado)", K_FRACO);
+    cv_text(19, 36, &F_TXT, STAGE_SMK ? "SCALE ou CHORD: sair (fica ligado)" : "PLAY ou REC: sair (fica ligado)", K_FRACO);
     cv_blit(0, 26);
     cv_begin(240, 92, K_FUNDO);
     carta(6, 0, 228, 90, K_CARTA);
@@ -1861,9 +1983,13 @@ static void draw_esc(void)
     cv_begin(240, 64, K_FUNDO);
     carta(6, 0, 228, 62, K_CARTA);
     menu_row(6, "", "", esc_on ? "LIGADA" : "DESLIGADA");
-    cv_text(19, 6, &F_TXT, "SCALE", K_VERDE);
+    cv_text(19, 6, &F_TXT, STAGE_SMK ? "SCALE" : "PLAY", K_VERDE);
     menu_row(24, "", "", ac_on ? "LIGADO" : "DESLIGADO");
-    cv_text(19, 24, &F_TXT, "CHORD", K_VERDE);
+    cv_text(19, 24, &F_TXT, STAGE_SMK ? "CHORD" : "REC", K_VERDE);
+#if !STAGE_SMK
+    cv_text(66, 6, &F_TXT, "ESCALA", K_TEXTO);
+    cv_text(66, 24, &F_TXT, "ACORDE", K_TEXTO);
+#endif
     cv_text(19, 43, &F_TXT, "Fora daqui, um clique liga e desliga", K_FRACO);
     cv_blit(0, 176);
 }
@@ -1880,6 +2006,9 @@ static void arp_diz(int nr)
     app_say(nr ? "REPETIR" : "ARPEJADOR", on ? t : "DESLIGADO");
     ui.mdraw = 1;
 }
+/* o FM-1 tem 4 knobs: os 7 ajustes do arpejador ficam em duas paginas (SELECT), e a tela marca os knobs da pagina */
+#define AR_P0(k) (STAGE_SMK || !ui.mpag ? (k) : "")
+#define AR_P1(k, f) (STAGE_SMK ? (k) : ui.mpag ? (f) : "")
 static void draw_arp(void)                   /* a do ARP (menu 3) e a do NOTE REPEAT (menu 4), que tem menos ajustes */
 {
     char t[16] = "", o[4] = "", d[8] = "", w[8] = "";
@@ -1891,18 +2020,22 @@ static void draw_arp(void)                   /* a do ARP (menu 3) e a do NOTE RE
     cv_begin(240, 58, K_FUNDO);
     carta(6, 0, 228, 56, K_CARTA);
     cv_text(18, 8, &F_CAMADA, nr ? "REPETIR NOTAS" : "ARPEJADOR", K_BRANCO);
-    cv_text(19, 36, &F_TXT, nr ? "NOTE REPEAT: sair (fica ligado)" : "ARP: sair (fica ligado)", K_FRACO);
+#if !STAGE_SMK
+    if (!nr)
+        cv_text(221 - text_w(&F_TXT, ui.mpag ? "< SELECT" : "SELECT >"), 14, &F_TXT, ui.mpag ? "< SELECT" : "SELECT >", K_VERDE);
+#endif
+    cv_text(19, 36, &F_TXT, nr ? (STAGE_SMK ? "NOTE REPEAT: sair (fica ligado)" : "SEQ: sair (fica ligado)") : "ARP: sair (fica ligado)", K_FRACO);
     cv_blit(0, 26);
     cv_begin(240, 92, K_FUNDO);
     carta(6, 0, 228, 90, K_CARTA);
-    menu_row(8, "K1", "ANDAMENTO", t);
-    menu_row(28, "K2", "DIVIS\xC3O", DIV_N[nr ? nr_d() : set.ar_div]);
+    menu_row(8, AR_P0("K1"), "ANDAMENTO", t);
+    menu_row(28, AR_P0("K2"), "DIVIS\xC3O", DIV_N[nr ? nr_d() : set.ar_div]);
     if (nr) {
-        menu_row(48, "K5", "DURA\xC7\xC3O", d);
-        menu_row(68, "K7", "SWING", set.ar_sw == 50 ? "RETO" : w);
+        menu_row(48, STAGE_SMK ? "K5" : "K3", "DURA\xC7\xC3O", d);
+        menu_row(68, STAGE_SMK ? "K7" : "K4", "SWING", set.ar_sw == 50 ? "RETO" : w);
     } else {
-        menu_row(48, "K3", "SENTIDO", SEN_N[set.ar_modo]);
-        menu_row(68, "K4", "OITAVAS", o);
+        menu_row(48, AR_P0("K3"), "SENTIDO", SEN_N[set.ar_modo]);
+        menu_row(68, AR_P0("K4"), "OITAVAS", o);
     }
     cv_blit(0, 84);
     cv_begin(240, 64, K_FUNDO);
@@ -1912,23 +2045,23 @@ static void draw_arp(void)                   /* a do ARP (menu 3) e a do NOTE RE
         cv_text(19, 24, &F_TXT, "Andamento, dura\xE7\xE3o e swing:", K_FRACO);
         cv_text(19, 42, &F_TXT, "os mesmos do arpejador", K_FRACO);
     } else {
-        menu_row(6, "K5", "DURA\xC7\xC3O", d);
-        menu_row(24, "K6", "SEGURAR", set.ar_seg ? "SIM" : "N\xC3O");
-        menu_row(42, "K7", "SWING", set.ar_sw == 50 ? "RETO" : w);
+        menu_row(6, AR_P1("K5", "K1"), "DURA\xC7\xC3O", d);
+        menu_row(24, AR_P1("K6", "K2"), "SEGURAR", set.ar_seg ? "SIM" : "N\xC3O");
+        menu_row(42, AR_P1("K7", "K3"), "SWING", set.ar_sw == 50 ? "RETO" : w);
     }
     cv_blit(0, 176);
 }
 #define ESC_SEGURA 3000u
 static void input_esc(uint32_t btn)          /* os quatro botoes */
 {
-    static const uint8_t BT[4] = {B_SEL, B_ENV, B_ARP, B_LFO}, TELA[4] = {2, 2, 3, 4};
+    static const uint8_t BT[4] = {STAGE_SMK ? B_SEL : B_PLAY, STAGE_SMK ? B_ENV : B_REC, B_ARP, STAGE_SMK ? B_LFO : B_SEQ}, TELA[4] = {2, 2, 3, 4};
     static const char *const NOME[4] = {"ESCALA", "ACORDE", "ARPEJADOR", "REPETIR"};
     static volatile uint8_t *const ON[4] = {&esc_on, &ac_on, &ar_on, &nr_on};
     static uint32_t t[4];
     static uint8_t feito[4];                 /* 1: ja avisou que segurar abre; 2: nada mais a fazer ate soltar */
     uint32_t r = esc_req, dt;
     int i;
-    esc_held = btn >> B_SEL & 1u;
+    esc_held = btn >> BT[0] & 1u;
     if (r) {                                 /* SCALE + tecla SC: a tonica */
         esc_req = 0;
         set.esc_t = (uint8_t)(r & 15u);
@@ -1963,21 +2096,51 @@ static void input_esc(uint32_t btn)          /* os quatro botoes */
             if (i >= 2)
                 *ON[5 - i] = 0;
             ui.menu = TELA[i], ui.mfecha = 0;
+#if !STAGE_SMK
+            ui.mpag = 0;
+#endif
             glob_held = 0;
             ui.hold_k = -1, ui.rst_t = 0;
             i >= 2 ? arp_diz(i == 3) : esc_diz(i);
         }
     }
 }
+/* de que knob vem cada ajuste. No FM-1 os quatro ja foram lidos (fk) e a pagina diz para quem valem */
+#if STAGE_SMK
+#define AR_E1 plat_enc(EN_K1)
+#define AR_E2 plat_enc(EN_K2)
+#define AR_E3 plat_enc(EN_K3)
+#define AR_E4 plat_enc(EN_K4)
+#define AR_E5 plat_k5(1)
+#define AR_E6 plat_enc(EN_SELECT)
+#define AR_E7 plat_enc(EN_ALGO)
+#define ES_E1 AR_E1
+#define ES_E2 AR_E2
+#define ES_E3 AR_E3
+#define ES_E4 AR_E4
+#else
+static int fk[4];
+#define AR_E1 (ui.mpag ? 0 : fk[0])
+#define AR_E2 (ui.mpag ? 0 : fk[1])
+#define AR_E3 (ui.mpag ? 0 : fk[2])
+#define AR_E4 (ui.mpag ? 0 : fk[3])
+#define AR_E5 (nr ? fk[2] : ui.mpag ? fk[0] : 0)
+#define AR_E6 (ui.mpag ? fk[1] : 0)
+#define AR_E7 (nr ? fk[3] : ui.mpag ? fk[2] : 0)
+#define ES_E1 fk[0]
+#define ES_E2 fk[1]
+#define ES_E3 fk[2]
+#define ES_E4 fk[3]
+#endif
 static void input_menu3(int nr)              /* os knobs na tela do arpejador (ou do NOTE REPEAT): mexer tambem liga */
 {
     static uint32_t tk;
     uint32_t w = plat_ms();
     int e, x = 0;
-    if ((e = plat_enc(EN_K1))) {             /* girando depressa anda de 5 em 5 */
+    if ((e = AR_E1)) {             /* girando depressa anda de 5 em 5 */
         set.ar_bpm = (uint8_t)clamp(set.ar_bpm + (e > 0 ? 1 : -1) * (w - tk < 45u ? 5 : 1), 40, 240), tk = w, x = 1;
     }
-    if ((e = plat_enc(EN_K2))) {
+    if ((e = AR_E2)) {
         int v = clamp((nr ? nr_d() : set.ar_div) + (e > 0 ? 1 : -1), 0, NDIV - 1);
         if (nr)
             set.nr_div = (uint8_t)(v + 1);
@@ -1985,39 +2148,43 @@ static void input_menu3(int nr)              /* os knobs na tela do arpejador (o
             set.ar_div = (uint8_t)v;
         x = 1;
     }
-    if ((e = plat_enc(EN_K3)) && !nr)
+    if ((e = AR_E3) && !nr)
         set.ar_modo = (uint8_t)clamp(set.ar_modo + (e > 0 ? 1 : -1), 0, NSEN - 1), x = 1;
-    if ((e = plat_enc(EN_K4)) && !nr)
+    if ((e = AR_E4) && !nr)
         set.ar_oct = (uint8_t)clamp(set.ar_oct + (e > 0 ? 1 : -1), 0, 3), x = 1;
-    if ((e = plat_k5(1)))
+    if ((e = AR_E5))
         set.ar_dur = (uint8_t)clamp(set.ar_dur + (e > 0 ? 5 : -5), 10, 100), x = 1;
-    if ((e = plat_enc(EN_SELECT)) && !nr)
+    if ((e = AR_E6) && !nr)
         set.ar_seg = e > 0, x = 1;
-    if ((e = plat_enc(EN_ALGO)))
+    if ((e = AR_E7))
         set.ar_sw = (uint8_t)clamp(set.ar_sw + (e > 0 ? 1 : -1), 50, 75), x = 1;
-    plat_enc(EN_PRESET);
+    if (STAGE_SMK)
+        plat_enc(EN_PRESET);
     if (x)
         ar_on = !nr, nr_on = (uint8_t)nr, changed(), arp_diz(nr);
-    ui.pot = ui.pot_k = (int)plat_master();
+    if (STAGE_SMK)
+        ui.pot = ui.pot_k = (int)plat_master();
     if (set.ctrl)
         ui.pot = ui.pot * 127 / 4096;
 }
 static void input_menu2(void)                /* os knobs, com a tela aberta: mexer tambem liga */
 {
     int e;
-    if ((e = plat_enc(EN_K1)))
+    if ((e = ES_E1))
         set.esc_t = (uint8_t)((set.esc_t + (e > 0 ? 1 : 11)) % 12), esc_on = 1, changed(), esc_diz(0);
-    if ((e = plat_enc(EN_K2)))
+    if ((e = ES_E2))
         set.esc_k = (uint8_t)clamp(set.esc_k + (e > 0 ? 1 : -1), 0, NESC - 1), esc_on = 1, changed(), esc_diz(0);
-    if ((e = plat_enc(EN_K3))) {
+    if ((e = ES_E3)) {
         if (!(esc_on && esc_sete()))         /* (com uma escala de 7 notas, quem escolhe o acorde e ela) */
             set.ac_q = (uint8_t)clamp(set.ac_q + (e > 0 ? 1 : -1), 0, NACO - 1), changed();
         ac_on = 1, esc_diz(1);
     }
-    if ((e = plat_enc(EN_K4)))
+    if ((e = ES_E4))
         set.ac_n = (uint8_t)clamp(set.ac_n + (e > 0 ? 1 : -1), 0, NTIP - 1), ac_on = 1, changed(), esc_diz(1);
-    plat_k5(1), plat_enc(EN_SELECT), plat_enc(EN_ALGO), plat_enc(EN_PRESET);
-    ui.pot = ui.pot_k = (int)plat_master();
+    if (STAGE_SMK) {
+        plat_k5(1), plat_enc(EN_SELECT), plat_enc(EN_ALGO), plat_enc(EN_PRESET);
+        ui.pot = ui.pot_k = (int)plat_master();
+    }
     if (set.ctrl)
         ui.pot = ui.pot * 127 / 4096;
 }
@@ -2079,17 +2246,315 @@ static int held_3s(uint32_t down, uint32_t *t, uint8_t *done)   /* 1 uma vez, qu
     }
     return 0;
 }
+/* GLO: os ajustes gerais do FM-1. O canal MIDI que ele ouve fica em set.och[0] (0: todos) */
+#if BT_MOD
+static int bt_quantos(void)
+{
+    char n[21];
+    int i = 0;
+    while (i < 8 && stage_ble_achado(i, n))
+        i++;
+    return i;
+}
+/* a tela do Bluetooth: enquanto ela esta aberta e nada esta conectado, o FM-1 procura sozinho. A lista: os aparelhos achados e,
+ * no fim, o que mais da para fazer. SELECT (ou K1) escolhe a linha, SAVE faz. Devolve o que a linha i faz (-1: nao ha linha) */
+enum { BL_NADA, BL_LIGA, BL_SOLTA, BL_ESPERA, BL_PROCURA, BL_DESLIGA };
+static int bt_linha(int i, char *t)          /* t: 40 bytes */
+{
+    int e = stage_ble_estado(), d = stage_ble_aparelho(), n;
+    t[0] = 0;
+    if (e == 3)
+        n = 0;
+    else if (e == 2 || d >= 2) {
+        n = d >= 2;
+        if (n && i == 0) {
+            cat_(t, d == 4 ? "Soltar este aparelho" : "Cancelar");
+            return BL_SOLTA;
+        }
+    } else if (bt_espera) {
+        n = 1;
+        if (i == 0) {
+            cat_(t, "Procurar aparelhos");
+            return BL_PROCURA;
+        }
+    } else {
+        n = d == 1 ? bt_quantos() : 0;
+        if (i < n) {
+            stage_ble_achado(i, t);
+            if (!t[0])
+                cat_(t, "(sem nome)");
+            return BL_LIGA;
+        }
+        if (!n) {
+            n = 1;
+            if (i == 0) {
+                cat_(t, "Nenhum aparelho ainda");
+                return BL_NADA;
+            }
+        }
+        if (i == n++) {
+            cat_(t, "Conectar pelo celular");
+            return BL_ESPERA;
+        }
+    }
+    if (i == n) {
+        cat_(t, "Desligar o Bluetooth");
+        return BL_DESLIGA;
+    }
+    return -1;
+}
+static void draw_bt(void)
+{
+    char t[48] = "", q[8] = "";
+    int e = stage_ble_estado(), d = stage_ble_aparelho(), cod = stage_ble_codigo(), achou = d == 1 ? bt_quantos() : 0, i, top, a, n;
+    cv_begin(240, 58, K_FUNDO);
+    carta(6, 0, 228, 56, K_CARTA);
+    cv_text(18, 8, &F_CAMADA, "BLUETOOTH", K_BRANCO);
+    if (cod >= 0) {
+        cat_(t, "Digite nele: ");
+        for (i = 100000; i; i /= 10)
+            q[0] = (char)('0' + cod / i % 10), q[1] = 0, cat_(t, q);
+    } else if (d == 4) {
+        cat_(t, "Conectado: "), cat_(t, bt_nome);
+    } else if (d >= 2) {
+        cat_(t, "Conectando: "), cat_(t, bt_nome);
+    } else if (achou) {
+        num_(t, achou), cat_(t, achou > 1 ? " aparelhos achados" : " aparelho achado");
+    } else {
+        cat_(t, e == 3 ? "Sem r\xE1" "dio neste aparelho" : e == 2 ? "Celular ou computador conectado" : e == 0 ? "Ligando..." :
+             bt_espera ? "No app: Stage 37 FM-1" : "Procurando aparelhos...");
+    }
+    cv_text(19, 36, &F_TXT, t, e == 2 || d == 4 || cod >= 0 || achou ? K_VERDE : K_TEXTO);
+    cv_blit(0, 26);
+    for (n = 0; bt_linha(n, t) >= 0; n++)
+        ;
+    top = bt_sel > 3 ? bt_sel - 3 : 0;       /* quatro linhas na tela; a lista anda junto com a escolhida */
+    cv_begin(240, 92, K_FUNDO);
+    carta(6, 0, 228, 90, K_CARTA);
+    for (i = top; i < n && i < top + 4; i++) {
+        int32_t y = 5 + 20 * (i - top);
+        a = bt_linha(i, t);
+        if (i == bt_sel && a != BL_NADA)
+            cv_rect(6, y, 3, 18, K_VERDE);
+        cv_text(19, y, &F_TXT, t, a == BL_NADA ? K_FRACO : i == bt_sel ? K_VERDE : a == BL_LIGA ? K_BRANCO : K_TEXTO);
+    }
+    if (n > top + 4)
+        cv_text(210, 65, &F_TXT, "...", K_FRACO);
+    cv_blit(0, 84);
+    cv_begin(240, 64, K_FUNDO);
+    carta(6, 0, 228, 62, K_CARTA);
+    a = bt_linha(bt_sel, t);
+    cv_text(19, 14, &F_TXT, a == BL_LIGA ? "SELECT escolhe, SAVE conecta" : a == BL_NADA ? "Ligue o Bluetooth do outro" : "SELECT escolhe, SAVE confirma", K_TEXTO);
+    cv_text(19, 34, &F_TXT, "GLO: sair", K_FRACO);
+    cv_blit(0, 176);
+}
+static void bt_abre(void)                    /* a tela abriu: liga o radio, se preciso, e ja procura */
+{
+    bt_sel = bt_espera = 0;
+    if (!ble_quer) {
+        ev_put(EV_OFF, 0);                   /* o som cala enquanto o radio liga */
+        ble_quer = 1;
+    }
+}
+/* a cada quadro: a busca, os avisos; quem sai nao deixa nota presa */
+static void bt_passo(void)
+{
+    static int e0, d0, n0;
+    static uint8_t aberta;
+    static uint32_t t;
+    int e = stage_ble_estado(), d = stage_ble_aparelho(), quer;
+    int n = d == 1 ? bt_quantos() : 0;
+    if ((ui.menu == 1 && ui.mpag) != aberta) {
+        aberta ^= 1u;
+        if (aberta)
+            bt_abre();
+    }
+    if (e != e0 || d != d0)                  /* outra lista: volta para a primeira linha */
+        bt_sel = 0;
+    else if (n != n0 && bt_sel >= (n0 ? n0 : 1))     /* a lista cresceu ou encolheu com a escolha numa das linhas do fim */
+        bt_sel = (uint8_t)(bt_sel + (n ? n : 1) - (n0 ? n0 : 1));
+    else if (n && bt_sel >= n && n < n0)
+        bt_sel = (uint8_t)(n - 1);
+    if (n != n0)
+        ui.mdraw = 1;
+    n0 = n;
+    quer = ble_quer && aberta && e == 1 && d < 2 && !bt_espera;
+    if (quer != (d == 1) && d < 2 && plat_ms() - t >= 300u)
+        t = plat_ms(), stage_ble_procura(quer);
+    if (e != e0) {
+        if (e == 2)
+            app_say("BLUETOOTH", "CONECTADO");
+        else if (e == 3)
+            app_say("BLUETOOTH", "SEM R\xC1" "DIO");
+        else if (e0 == 2)
+            app_say("BLUETOOTH", ble_quer ? "APARELHO SAIU" : "DESLIGADO");
+    }
+    if (d != d0) {
+        if (d == 4)
+            app_say("CONECTADO", bt_nome);
+        else if (d < 2 && d0 == 4)
+            app_say("BLUETOOTH", ble_quer ? "APARELHO SAIU" : "DESLIGADO");
+        else if (d < 2 && d0 >= 2 && ble_quer)
+            app_say("BLUETOOTH", "N\xC3O CONECTOU");
+    }
+    if ((e0 == 2 && e != 2) || (d0 == 4 && d != 4))
+        ev_put(EV_OFF, 0);
+    if (e != e0 || d != d0)
+        ui.head = ui.mdraw = 1;
+    bt_on = (uint8_t)(e == 2 || d == 4);
+    e0 = e, d0 = d;
+}
+static void input_bt_fm1(int gira, int save)
+{
+    char t[40];
+    int a = bt_linha(bt_sel, t);
+    if (gira) {
+        int s = bt_sel + (gira > 0 ? 1 : -1);
+        if (s >= 0 && bt_linha(s, t) >= 0)
+            bt_sel = (uint8_t)s;
+    }
+    if (save && a == BL_LIGA) {
+        bt_nome[0] = 0;
+        if (!stage_ble_achado(bt_sel, bt_nome) || stage_ble_conecta(bt_sel))
+            app_say("BLUETOOTH", "N\xC3O CONECTOU");
+    } else if (save && a == BL_NADA) {
+        app_say("PROCURANDO", "ESPERE UM POUCO");
+    } else if (save && a == BL_SOLTA) {
+        stage_ble_solta();
+    } else if (save && (a == BL_ESPERA || a == BL_PROCURA)) {
+        bt_espera = a == BL_ESPERA;
+        bt_sel = 0;
+    } else if (save && a == BL_DESLIGA) {
+        ev_put(EV_OFF, 0);
+        ble_quer = 0;
+        menu_fecha();
+        app_say("BLUETOOTH", "DESLIGADO");
+    }
+    if (gira | save)
+        ui.mdraw = 1;
+    if (plat_ms() - ui.menu_t >= 500u)       /* a lista e o estado */
+        ui.mdraw = 1;
+}
+#endif
+static void draw_glo(void)
+{
+    char t[40] = "", c[16] = "", k[8] = "";
+#if BT_MOD
+    if (ui.mpag) {
+        draw_bt();
+        return;
+    }
+#endif
+    cv_begin(240, 58, K_FUNDO);
+    carta(6, 0, 228, 56, K_CARTA);
+    cv_text(18, 8, &F_CAMADA, "AJUSTES", K_BRANCO);
+    num_(t, (int)plat_cpu_pct());
+    cat_(t, "% CPU \xB7 ");
+    num_(t, pk_voices());
+    cat_(t, " notas \xB7 ");
+    num_(t, (int)plat_xruns());
+    cat_(t, " falhas");
+    cv_text(19, 36, &F_TXT, t, K_FRACO);
+    cv_blit(0, 26);
+    t[0] = 0;
+    if (set.och[0])
+        num_(c, set.och[0]);
+    else
+        cat_(c, "TODOS");
+    cat_(t, set.transp > 0 ? "+" : "");
+    num_(t, set.transp);
+    num_(k, set.rsize);
+    cv_begin(240, 92, K_FUNDO);
+    carta(6, 0, 228, 90, K_CARTA);
+    menu_row(8, "K1", "CANAL MIDI", c);
+    menu_row(28, "K2", "VELOCITY", CURVA[set.curve]);
+    menu_row(48, "K3", "TOM", t);
+    menu_row(68, "K4", "SALA DO REVERB", k);
+    cv_blit(0, 84);
+    cv_begin(240, 64, K_FUNDO);
+    carta(6, 0, 228, 62, K_CARTA);
+    cv_text(19, 14, &F_TXT, "GLO de novo: sair", K_TEXTO);
+    cv_text(19, 34, &F_TXT, BT_MOD ? "EDIT: Bluetooth" : "Canal: o do teclado ligado nele", K_FRACO);
+    cv_blit(0, 176);
+}
+static void input_glo(void)
+{
+    if (fk[0]) {
+        int v = clamp(set.och[0] + (fk[0] > 0 ? 1 : -1), 0, 16);
+        if (v != set.och[0])
+            ev_put(EV_OFF, 0);               /* as notas do canal de antes nao ficam presas */
+        set.och[0] = (uint8_t)v;
+    }
+    if (fk[1])
+        set.curve = (uint8_t)clamp(set.curve + (fk[1] > 0 ? 1 : -1), 0, 3);
+    if (fk[2])
+        set.transp = (int8_t)clamp(set.transp + (fk[2] > 0 ? 1 : -1), -12, 12);
+    if (fk[3])
+        step(&set.rsize, fk[3]);
+    if (fk[0] | fk[1] | fk[2] | fk[3])
+        changed(), ui.head = ui.mdraw = 1;
+    if (plat_ms() - ui.menu_t >= 500u)       /* a CPU e as notas */
+        ui.mdraw = 1;
+}
 static void input_fm1(void)
 {
     static const uint8_t WK[16] = PLAT_WHITE_KEYS;
-    static const char *const PG[4] = {"TIMBRE", "MISTURA", "EQUALIZADOR", "GERAL"};
+    static const char *const PG[3] = {"TIMBRE", "MISTURA", "EQUALIZADOR"};
     static uint32_t keys0, sv_t, rs_t;
     static uint8_t sv_done, rs_done;
+#if BT_MOD
+    static uint8_t save_bt, pt_done;         /* save_bt: o SAVE foi da pagina do Bluetooth: so volta a salvar depois de solto */
+    static uint32_t pt_t;
+    const uint32_t PT = 1u << 1;             /* a primeira tecla preta */
+#endif
     uint32_t btn = plat_buttons(), hit = btn & ~ui.btn, keys = plat_keys(), kh = keys & ~keys0, b, db, lit, dim = 0;
     int k1 = plat_enc(EN_K1), k2 = plat_enc(EN_K2), k3 = plat_enc(EN_K3), k4 = plat_enc(EN_K4);
-    int e, s, i, pg0 = ui.page;
+    int e, s, i, pg0 = ui.page, menu, par = 0;
     keys0 = keys;
     ui.btn = btn;
+    fk[0] = k1, fk[1] = k2, fk[2] = k3, fk[3] = k4;
+    if (hit >> B_GLO & 1u) {                 /* GLO: abre os ajustes; de novo (ou com outra tela de ajustes aberta) fecha */
+        if (ui.menu)
+            menu_fecha();
+        else
+            ui.menu = ui.mdraw = 1, ui.mpag = ui.mfecha = 0, ui.hold_k = -1;
+    }
+    e = plat_enc(EN_SELECT);
+#if BT_MOD
+    if (!(keys & PT)) {                      /* a primeira tecla preta, segura por 1 s: a tela do Bluetooth */
+        if (pt_t && !pt_done)
+            app_say("BLUETOOTH", "SEGURE 1 SEGUNDO");
+        pt_t = pt_done = 0;
+    } else if (!pt_t) {
+        pt_t = plat_ms() | 1u;
+    } else if (!pt_done && plat_ms() - pt_t >= 1000u) {
+        pt_done = 1;
+        ui.menu = ui.mdraw = ui.mpag = 1, ui.mfecha = 0, ui.hold_k = -1;
+    }
+#else
+    if (kh & 1u << 1)                        /* a tecla do Bluetooth, no firmware sem ele */
+        app_say("BLUETOOTH", "N\xC3O INSTALADO");
+#endif
+    input_esc(btn);
+    if ((menu = ui.menu)) {                  /* com uma tela de ajustes aberta, os quatro knobs sao dela */
+#if BT_MOD
+        if (menu == 1 && ui.mpag)
+            input_bt_fm1(e ? e : k1, (int)(hit >> B_SAVE & 1u)), save_bt = 1, e = 0;   /* (o SELECT anda na lista) */
+        else
+#endif
+        if (menu == 1)
+            input_glo();
+        else if (menu == 2)
+            input_menu2();
+        else
+            input_menu3(menu == 4);
+        k1 = k2 = k3 = k4 = 0;
+    }
+    if (pc_req) {                            /* Program Change do outro teclado: 1 a 16 */
+        s = (int)pc_req - 1, pc_req = 0;
+        if (s < NUSO && pk_slot(s))
+            choose(0, s);
+    }
     if (hit & (1u << B_OCTDN | 1u << B_OCTUP))
         octave_step(hit >> B_OCTUP & 1u ? 1 : -1);
     if (hit >> B_FX & 1u) {                  /* FX: panico */
@@ -2101,49 +2566,55 @@ static void input_fm1(void)
         changed();
         app_say("LESLIE", set.fast ? "R\xC1PIDO" : "LENTO");
     }
-    if (hit >> B_ARP & 1u) {                 /* ARP: segura as notas, como o pedal */
+    if (hit >> B_HOME & 1u) {                /* HOME: segura as notas, como o pedal */
         fm_hold ^= 1u;
         app_say("SEGURAR NOTAS", fm_hold ? "LIGADO" : "DESLIGADO");
     }
-    if (hit >> B_HOME & 1u) {                /* HOME: a carga do processador */
-        char a[24] = "CPU ", c[24] = "";
-        num_(a, (int)plat_cpu_pct());
-        cat_(a, "%");
-        num_(c, pk_voices());
-        cat_(c, " notas ");
-        num_(c, (int)plat_xruns());
-        cat_(c, " falhas");
-        app_say(a, c);
-    }
     if (hit >> B_SEL & 1u) {                 /* SEL: os knobs da pagina TIMBRE e a oitava ajustam o timbre ou o layer */
         if (set.layer == S_OFF) {
-            app_say("SEM LAYER", "TECLAS 9 A 16");
+            app_say("SEM LAYER", "APERTE DUAS TECLAS");
         } else {
             ui.edit ^= 1;
             ui.cards = ui.knobs = 1;
             app_say("AJUSTAR", ui.edit ? "O LAYER" : "O TIMBRE");
         }
     }
-    if (hit >> B_EDIT & 1u)                  /* EDIT ou SELECT: a pagina dos knobs */
-        ui.page = (uint8_t)((ui.page + 1) & 3);
-    if ((e = plat_enc(EN_SELECT)))
-        ui.page = (uint8_t)clamp(ui.page + (e > 0 ? 1 : -1), 0, 3);
+    if (menu) {                              /* EDIT ou SELECT: a pagina dos knobs; no arpejador, a dos ajustes dele */
+        if ((menu == 3 || (BT_MOD && menu == 1)) && (e || (hit >> B_EDIT & 1u)))
+            mpag_(e ? e > 0 : !ui.mpag);
+    } else {
+        if (hit >> B_EDIT & 1u)
+            ui.page = (uint8_t)((ui.page + 1) % 3);
+        if (e)
+            ui.page = (uint8_t)clamp(ui.page + (e > 0 ? 1 : -1), 0, 2);
+    }
     if (ui.page != pg0) {
         ui.knobs = 1;
         app_say("KNOBS", PG[ui.page]);
     }
-    for (i = 0; i < 16; i++)                 /* teclas brancas: 1-8 o timbre, 9-16 o layer */
+    for (i = 0; i < 16; i++)                 /* teclas brancas: um timbre em cada uma. par: duas entraram nesta leitura */
         if (kh >> WK[i] & 1u) {
-            if (!pk_slot(i & 7)) {
+            if (!pk_slot(i)) {
                 app_say("TECLA SEM TIMBRE", "ESCOLHA NO SITE");
-                continue;
+                ui.hold_k = -1;
+            } else if (i != set.main && keys >> WK[set.main] & 1u) {   /* junto com a do timbre: o layer */
+                if (i != set.layer)
+                    choose(1, i);
+                ui.hold_k = -1, par = 1;
+            } else {                         /* sozinha: so este timbre */
+                if (i != set.main) {
+                    if (set.layer != S_OFF)
+                        choose(1, set.layer);
+                    choose(0, i);
+                }
+                ui.hold_k = par ? -1 : i;    /* a do timbre de agora: o layer so sai quando ela soltar (pode ser para salvar) */
+                ui.hold_t = plat_ms();
             }
-            choose(i >= 8, i & 7);
-            ui.hold_k = i < 8 && i == set.main ? i : -1;
-            ui.hold_t = plat_ms();
         }
-    if (ui.hold_k >= 0) {                    /* segurar a tecla do timbre 3 s: salva os ajustes dele */
+    if (ui.hold_k >= 0) {                    /* a tecla do timbre: um toque tira o layer; segurar 3 s salva os ajustes */
         if (!(keys >> WK[ui.hold_k] & 1u) || ui.hold_k != set.main) {
+            if (ui.hold_k == set.main && set.layer != S_OFF && plat_ms() - ui.hold_t < 1000u)
+                choose(1, set.layer);
             ui.hold_k = -1;
         } else if (plat_ms() - ui.hold_t >= 3000u) {
             s = ui.hold_k;
@@ -2151,8 +2622,23 @@ static void input_fm1(void)
             slot_save(s);
         }
     }
+#if BT_MOD
+    bt_passo();
+    if (!(btn >> B_SAVE & 1u) && !(ui.menu == 1 && ui.mpag))
+        save_bt = 0;
+    if (held_3s(save_bt ? 0u : btn >> B_SAVE & 1u, &sv_t, &sv_done))
+#else
     if (held_3s(btn >> B_SAVE & 1u, &sv_t, &sv_done))
+#endif
         slot_save(set.main);
+#if BT_MOD
+    if ((hit >> B_SAVE & 1u) && !save_bt)
+#else
+    if (hit >> B_SAVE & 1u)                  /* um toque so nao salva nem apaga nada: a tela diz o que falta */
+#endif
+        app_say("SALVAR", "SEGURE 3 SEGUNDOS");
+    if (hit >> B_ENV & 1u)
+        app_say("DE F\xC1" "BRICA", "SEGURE 3 SEGUNDOS");
     if (held_3s(btn >> B_ENV & 1u, &rs_t, &rs_done))
         slot_reset();
     if ((e = plat_enc(EN_PRESET))) {         /* PRESET: o proximo timbre (pula os vazios e o do layer) */
@@ -2196,18 +2682,6 @@ static void input_fm1(void)
                 set.eq[i] = (int8_t)clamp(set.eq[i] + (*kk[i] > 0 ? 1 : -1), -12, 12);
                 apply_eq();
             }
-    } else {                                 /* GERAL */
-        if (k1) step(&set.rsize, k1);
-        if (k2) {
-            set.curve = (uint8_t)clamp(set.curve + (k2 > 0 ? 1 : -1), 0, 3);
-            changed();
-            ui.knobs = 1;
-        }
-        if (k3) {
-            set.transp = (int8_t)clamp(set.transp + (k3 > 0 ? 1 : -1), -12, 12);
-            changed();
-            ui.head = ui.knobs = 1;
-        }
     }
     {                                        /* MASTER: o volume geral, onde o botao estiver */
         int v = (int)plat_master(), d = v - ui.pot;
@@ -2217,13 +2691,21 @@ static void input_fm1(void)
             apply();
         }
     }
-    b = btn | (set.fast ? 1u << B_LFO : 0u) | (fm_hold ? 1u << B_ARP : 0u) | (ui.edit && set.layer != S_OFF ? 1u << B_SEL : 0u)
+    b = btn | (esc_on ? 1u << B_PLAY : 0u) | (ac_on ? 1u << B_REC : 0u) | (ar_on ? 1u << B_ARP : 0u) | (nr_on ? 1u << B_SEQ : 0u)
+        | (ui.menu == 1 ? 1u << B_GLO : 0u) | (set.fast ? 1u << B_LFO : 0u) | (fm_hold ? 1u << B_HOME : 0u) | (ui.edit && set.layer != S_OFF ? 1u << B_SEL : 0u)
         | oct_leds(ui.edit && set.layer != S_OFF ? set.loct : set.moct);
     db = ((1u << NB) - 1u) & ~b & ~(1u << B_PLAY);
-    lit = 1u << WK[set.main] | (set.layer != S_OFF ? 1u << WK[8 + set.layer] : 0u);
-    for (i = 0; i < 16; i++)                 /* as teclas com timbre ficam fracas; a do timbre e a do layer, acesas */
-        if (pk_slot(i & 7))
+    lit = 1u << WK[set.main];                /* a do timbre e a do layer, acesas; as outras com timbre, fracas */
+    if (set.layer != S_OFF)
+        lit |= 1u << WK[set.layer];
+    for (i = 0; i < 16; i++)
+        if (pk_slot(i))
             dim |= 1u << WK[i];
+#if BT_MOD
+    if (bt_on)                               /* a do Bluetooth: acesa com alguem conectado */
+        lit |= PT;
+    dim |= PT;
+#endif
     plat_lights(b, lit, db, dim & ~lit, 2);
 }
 #endif
@@ -2570,7 +3052,7 @@ void app_ui_init(void)
     ui.menu = ui.mfecha = 0;
     glob_held = 0;
     esc_on = ac_on = ar_on = nr_on = 0;
-    ui.tb = set.main >= NB1;                 /* liga no banco do timbre de agora */
+    ui.tb = STAGE_SMK && set.main >= NB1;    /* liga no banco do timbre de agora (o FM-1 tem uma tecla para cada timbre) */
     ui.combo = 0;
     pads_light();
     ui.full = 1;
@@ -2588,7 +3070,7 @@ void app_loop(void)
 #ifdef STAGE_BLE
     static int antes = -1;
     int e;
-    stage_ble_liga(set.ctrl && ble_quer);
+    stage_ble_liga((set.ctrl || !STAGE_SMK) && ble_quer);
     stage_ble_poll();
     if ((e = stage_ble_estado()) != antes) {
         antes = e;
@@ -2600,6 +3082,11 @@ void app_loop(void)
     pen_fundo();
 #endif
 }
+#endif
+#if STAGE_SMK
+#define DRAW_GERAL draw_menu
+#else
+#define DRAW_GERAL draw_glo
 #endif
 #if PEN
 static uint8_t pen_era;                      /* a ultima tela desenhada foi a do pendrive */
@@ -2634,7 +3121,7 @@ void app_frame(void)
 #endif
     if (ui.menu) {                           /* GLOBE: so a tela de ajustes (e o que vem depois: guardar na memoria) */
         if (ui.mdraw)
-            ui.mdraw = 0, ui.menu_t = now, ui.menu >= 3 ? draw_arp() : ui.menu == 2 ? draw_esc() : draw_menu();
+            ui.mdraw = 0, ui.menu_t = now, ui.menu >= 3 ? draw_arp() : ui.menu == 2 ? draw_esc() : DRAW_GERAL();
         ui.cards = ui.knobs = 0;
     } else
 #if PEN
@@ -2683,6 +3170,12 @@ int app_expect(const char *what, int *got)
 #ifdef PLAT_HOST
     else if (!strcmp(what, "ble_conecta")) *got = ble_faz = 1;
     else if (!strcmp(what, "ble_sai")) *got = ble_faz = 0;
+#if BT_MOD
+    else if (!strcmp(what, "bt_ap")) *got = stage_ble_aparelho();
+    else if (!strcmp(what, "bt_cai")) *got = ble_ap = 0;   /* o teclado sem fio some */
+    else if (!strcmp(what, "bt_sel")) *got = bt_sel;
+    else if (!strcmp(what, "bt_on")) *got = bt_on;
+#endif
 #endif
 #endif
 #if PEN && PEN_MEDE

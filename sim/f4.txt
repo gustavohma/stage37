@@ -1,0 +1,53 @@
+# FM-1: as teclas 9 a 16 (PALCO_BANCO = um banco de 16 com 9, 10, 11 e 16 ocupados), e PRESET pelos 16
+wait 500
+tapkey w8
+wait 100
+expect main 8
+expect layer 255
+shot f4_0.png
+key w8 down
+wait 60
+key w9 down
+wait 60
+key w9 up
+key w8 up
+wait 100
+expect main 8
+expect layer 9
+shot f4_1.png
+# as teclas pretas nao fazem nada
+tapkey 1
+wait 100
+tapkey 3
+wait 100
+expect main 8
+expect layer 9
+# uma tecla vazia (12) tambem nao, nem junto com a do timbre
+tapkey w11
+wait 100
+expect main 8
+expect layer 9
+key w8 down
+wait 60
+key w11 down
+wait 60
+key w11 up
+key w8 up
+wait 100
+expect layer 9
+# PRESET troca o timbre e deixa o layer; pula o que esta no layer
+turn PRESET 1
+wait 100
+expect main 10
+expect layer 9
+turn PRESET -1
+wait 100
+expect main 8
+turn PRESET -1
+wait 100
+expect main 7
+tapkey w15
+wait 100
+expect main 15
+expect layer 255
+shot f4_2.png

@@ -12,7 +12,8 @@
   /* o mesmo no Pro e no Elite sem uma das funcoes, ou sem as duas (fw/<modelo>/sem-.../basico.bin: 383.240, 363.020 e 400.092 B) */
   const BANK_MAX_SEM = { 'sem-bt': 372 * 1024, 'sem-pen': 353 * 1024, 'sem-os-dois': 389 * 1024 };
   const BANK_MAX_MKE = 389 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 399.076 B) */
-  const BANK_MAX_FM1 = 367 * 1024;             /* o mesmo no FM-1 (fw/fm1/basico.bin: 378.604 B) */
+  const BANK_MAX_FM1 = 326 * 1024;             /* o mesmo no FM-1, com Bluetooth (fw/fm1/basico.bin: 335.608 B) */
+  const BANK_MAX_FM1_SEM = { 'sem-bt': 359 * 1024 };   /* e sem ele (fw/fm1/sem-bt/basico.bin: 369.200 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
 
   const f32 = (...a) => new Uint8Array(new Float32Array(a).buffer);
@@ -613,7 +614,7 @@
   }
   const PADRAO = ['PIANO', 'DX PIANO', 'MOOG BASS', 'PAD LOW', 'GOSPEL', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];   /* 1.1 com Bluetooth e pendrive: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 (o banco cabe) */
 
-  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
+  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, BANK_MAX_FM1_SEM, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

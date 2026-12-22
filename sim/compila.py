@@ -23,6 +23,7 @@ build.tc = tc
 # --ble: o Bluetooth MIDI do modo controlador (app/radio/ble_own.c), com a pilha propria da fm1-base na versao que o
 # SMKSYNTH usa (app/radio/fm1-base: fm1-base 1842e0b + felucca-bsp bf64799). E uma unidade a parte, com os
 # cabecalhos da base nova; o mapa de RAM ganha 12 KB como no SMKSYNTH (RAMTEXT 0x5000, RAM de 0x01C05000, 108 KB)
+# No FM-1 (--fm1 --ble) o Bluetooth recebe as notas: um celular se conecta, ou ele procura um teclado sem fio
 BLE_NOVO = "--ble" in sys.argv
 if BLE_NOVO:
     sys.argv.remove("--ble")
@@ -96,6 +97,9 @@ _gen = build.generate
 def generate():
     _gen()
     import shutil
+    if FM1 and BLE_NOVO:                      # as telas de emergencia com uma letra so: 21 KB a mais para os timbres (app.h, APP_BIG_FONT)
+        h = build.GEN / "felucca_font.h"
+        h.write_text(h.read_text() + "#define FONT_B FONT_S\n")
     if SEM_BANCO:                             # o site cola o banco depois da imagem (pk_bank_ext)
         (build.GEN / "banco_padrao.h").write_text("static const uint8_t BANCO_PADRAO[] __attribute__((aligned(4))) = {0, 0, 0, 0};\n")
     else:
