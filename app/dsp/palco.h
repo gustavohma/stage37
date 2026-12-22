@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Motor de som: um banco de oito timbres (um por pad) e duas partes (principal e camada).
+/* Motor de som: um banco de 8 ou 16 timbres (um por pad, em 1 ou 2 bancos de pads) e duas partes (principal e camada).
  * Tudo em float, 44,1 kHz, blocos de 32. O banco e um bloco de bytes montado pelo site (tools/banco.js). */
 #pragma once
 #include <stdint.h>
 enum { T_PIANO, T_FM, T_RHODES, T_STRINGS, T_ORGAN, T_SAMPLE, T_SYNTH, NTYPE };
 enum { FX_NONE, FX_CHORUS, FX_TREMOLO, FX_LESLIE, FX_WIDTH, FX_AMBI, FX_SHIMMER };   /* AMBI: reverb gigante; SHIMMER: com a oitava */
-#define NSLOT 8
+#define NSLOT 16                             /* 8 por banco de pads */
 #define S_OFF 255
 #define PK_BLK 32
 #define PKB_MAGIC 0x31424C50u                /* "PLB1" */
@@ -16,7 +16,8 @@ typedef struct {
 } pkb_slot;
 typedef struct {
     uint32_t magic, size, version, ctl;      /* ctl: onde esta o mapa do controlador (0: nao tem) */
-    pkb_slot slot[NSLOT];
+    pkb_slot slot[NSLOT];                    /* version 1: so os 8 primeiros (os dados podem comecar logo depois deles); 2: os 16. Nos
+                                              * timbres 9 a 16, sub[22] e sub[23] sao o cutoff e o reverb de fabrica + 1 (0: o de sempre) */
 } pkb_head;
 /* O mapa do modo controlador (172 bytes): "PKC3"; 8 botoes giratorios (CC, canal); 4 faders (CC, canal);
  * 16 pads (modo, numero, canal, cor), na ordem do aparelho: 0..7 em cima, 8..15 embaixo; e, a partir do byte 92,

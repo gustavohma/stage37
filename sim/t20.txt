@@ -9,6 +9,8 @@ wait 100
 expect ped 3
 shot menu_exp.png
 release GLO
+wait 100
+tap GLO
 wait 200
 pedal 1000
 wait 300
@@ -36,3 +38,5 @@ turn ALGO -3
 wait 100
 expect ped 0
 release GLO
+wait 100
+tap GLO

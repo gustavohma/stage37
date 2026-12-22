@@ -1,0 +1,363 @@
+master 3600
+wait 400
+echo desligado: a tecla toca normal
+out
+keybed 0 down 100
+wait 60
+keybed 0 up
+wait 60
+expect_out USB 80 30 00
+echo ARP: um clique liga; C E G em 1/8 a 120 = 250 ms por passo
+tap ARP
+wait 60
+expect ar_on 1
+leds
+shot a1.png
+keybed 0 down 100
+keybed 4 down 100
+keybed 7 down 100
+wait 1700
+expect arp_teclas 3
+expect arp_s0 48
+expect arp_s1 52
+expect arp_s2 55
+expect arp_s3 48
+expect arp_s4 52
+expect arp_s5 55
+expect arp_t1 >10900
+expect arp_t1 <11150
+expect arp_t6 >66000
+expect arp_t6 <66300
+out
+keybed 0 up
+keybed 4 up
+keybed 7 up
+wait 60
+expect arp_teclas 0
+expect arp_soando 0
+wait 400
+expect voices <4
+echo segurar 2 s nao abre; desliga e liga
+press ARP
+wait 2000
+release ARP
+wait 60
+expect menu 0
+expect ar_on 0
+tap ARP
+wait 60
+expect ar_on 1
+echo segurar 3 s abre os ajustes e fica ligado
+press ARP
+wait 3200
+release ARP
+wait 100
+expect menu 3
+expect ar_on 1
+shot a2.png
+echo os knobs
+turn K2 1
+wait 100
+turn K2 1
+wait 100
+expect ar_div 3
+turn K4 1
+wait 100
+expect ar_oct 1
+k5 1
+wait 100
+expect ar_dur 65
+turn SELECT 1
+wait 100
+expect ar_seg 1
+turn ALGO 1
+wait 100
+expect ar_sw 51
+turn ALGO -1
+wait 100
+expect ar_sw 50
+turn K1 1
+wait 200
+expect ar_bpm 121
+turn K1 -1
+wait 200
+expect ar_bpm 120
+shot a3.png
+echo SEGURAR: solta e continua; 1/16 = 125 ms; 2 oitavas
+keybed 0 down 100
+keybed 4 down 100
+keybed 7 down 100
+wait 100
+keybed 0 up
+keybed 4 up
+keybed 7 up
+wait 1200
+expect arp_teclas 3
+expect arp_s0 48
+expect arp_s1 52
+expect arp_s2 55
+expect arp_s3 60
+expect arp_s4 64
+expect arp_s5 67
+expect arp_s6 48
+expect arp_t8 >43900
+expect arp_t8 <44300
+echo outra tecla com tudo solto comeca de novo
+keybed 2 down 100
+wait 60
+keybed 2 up
+wait 500
+expect arp_teclas 1
+expect arp_s0 50
+expect arp_s1 62
+expect arp_s2 50
+echo DESCE
+turn K3 1
+wait 100
+expect ar_modo 1
+keybed 7 down 100
+wait 9
+keybed 0 down 100
+wait 9
+keybed 4 down 100
+wait 60
+keybed 7 up
+keybed 0 up
+keybed 4 up
+wait 1200
+expect arp_s0 67
+expect arp_s1 64
+expect arp_s2 60
+expect arp_s3 55
+expect arp_s4 52
+expect arp_s5 48
+expect arp_s6 67
+echo SOBE E DESCE
+turn K3 1
+wait 100
+expect ar_modo 2
+keybed 7 down 100
+wait 9
+keybed 0 down 100
+wait 9
+keybed 4 down 100
+wait 60
+keybed 7 up
+keybed 0 up
+keybed 4 up
+wait 1200
+expect arp_s0 48
+expect arp_s1 52
+expect arp_s2 55
+expect arp_s3 60
+expect arp_s4 64
+expect arp_s5 67
+expect arp_s6 64
+expect arp_s7 60
+echo ALEATORIO
+turn K3 1
+wait 100
+expect ar_modo 3
+keybed 7 down 100
+wait 9
+keybed 0 down 100
+wait 9
+keybed 4 down 100
+wait 60
+keybed 7 up
+keybed 0 up
+keybed 4 up
+wait 1200
+echo ORDEM
+turn K3 1
+wait 100
+expect ar_modo 4
+keybed 7 down 100
+wait 9
+keybed 0 down 100
+wait 9
+keybed 4 down 100
+wait 60
+keybed 7 up
+keybed 0 up
+keybed 4 up
+wait 1200
+expect arp_s0 55
+expect arp_s1 48
+expect arp_s2 52
+expect arp_s3 67
+expect arp_s4 60
+expect arp_s5 64
+expect arp_s6 55
+echo ACORDE
+turn K3 1
+wait 100
+expect ar_modo 5
+keybed 7 down 100
+wait 9
+keybed 0 down 100
+wait 9
+keybed 4 down 100
+wait 60
+keybed 7 up
+keybed 0 up
+keybed 4 up
+wait 1200
+expect arp_s0 48
+expect arp_s1 60
+expect arp_s2 48
+expect arp_soando <4
+shot a4.png
+echo um clique sai da tela e deixa ligado; outro clique desliga
+tap ARP
+wait 100
+expect menu 0
+expect ar_on 1
+tap ARP
+wait 100
+expect ar_on 0
+expect arp_teclas 0
+expect arp_soando 0
+echo com a tecla ja segura: ligar pega a nota, desligar cala
+keybed 0 down 100
+wait 100
+tap ARP
+wait 400
+expect arp_teclas 1
+tap ARP
+wait 60
+expect arp_soando 0
+keybed 0 up
+wait 60
+echo com a escala e o acorde: C vira C E G
+tap SEL
+tap ENV
+tap ARP
+wait 60
+press ARP
+wait 3200
+release ARP
+turn K3 -1
+wait 60
+turn K3 -1
+wait 60
+turn K3 -1
+wait 60
+turn K3 -1
+wait 60
+turn K3 -1
+wait 60
+turn K4 -1
+wait 60
+expect ar_modo 0
+expect ar_oct 0
+keybed 0 down 100
+wait 60
+keybed 0 up
+wait 700
+expect arp_s0 48
+expect arp_s1 52
+expect arp_s2 55
+expect arp_s3 48
+echo FX: panico para o que ficou segurado
+tap FX
+wait 100
+expect arp_teclas 0
+expect arp_soando 0
+echo SCALE dentro da tela do ARP: so desliga a escala
+tap SEL
+wait 100
+expect menu 3
+expect esc_on 0
+echo GLOBE sai
+tap GLO
+wait 100
+expect menu 0
+expect ar_on 1
+echo swing 66: par longo, impar curto
+press ARP
+wait 1000
+release ARP
+tap ARP
+press ARP
+wait 3200
+release ARP
+wait 60
+expect menu 3
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+turn ALGO 1
+wait 30
+expect ar_sw 66
+keybed 0 down 100
+wait 60
+keybed 0 up
+wait 900
+expect arp_t1 >7050
+expect arp_t1 <7500
+expect arp_t2 >10900
+expect arp_t2 <11200
+echo controlador: as notas saem no MIDI, com o desligar
+tap ARP
+wait 60
+tap HOME
+wait 200
+expect ctrl 1
+expect arp_teclas 0
+out
+keybed 12 down 100
+wait 60
+keybed 12 up
+wait 600
+expect_out USB 80 3C 00
+expect_out USB 80 40 00
+tap ARP
+wait 60
+expect ar_on 0
+expect arp_soando 0
+echo guarda os ajustes e comeca desligado
+wait 4500
+reboot
+wait 500
+expect ar_on 0
+expect ar_sw 66
+expect ar_seg 1
+expect ar_div 3
+expect ar_bpm 120
+echo a 1.1 de 21/12: abre no padrao
+expect grava_velho 1
+reboot
+wait 400
+expect ar_bpm 120
+expect ar_div 1
+expect ar_seg 0
+expect ar_sw 50
+expect ar_dur 60

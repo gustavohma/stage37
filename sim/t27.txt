@@ -1,0 +1,44 @@
+wait 400
+tap HOME
+wait 300
+echo mapa do site: pad 1 no canal 2 e o resto no 10; knob 2 no 7; pitch no 5
+expect ch_pad 0
+expect ch_knob 0
+expect ch_pitch 5
+expect ch_fader 1
+out
+tappad 0
+wait 100
+expect_out USB 91 2C 64
+tappad 1
+wait 100
+expect_out USB 99 2D 64
+press GLO
+wait 100
+shot m1.png
+turn K2 1
+wait 100
+expect ch_pad 1
+turn K2 -1
+wait 100
+expect ch_pad 0
+tap RIGHT
+wait 100
+turn K3 1
+wait 100
+expect ch_knob 17
+turn K3 -1
+wait 100
+expect ch_knob 0
+shot m2.png
+release GLO
+wait 100
+tap GLO
+wait 100
+out
+tappad 0
+wait 100
+expect_out USB 91 2C 64
+turn K2 1
+wait 100
+expect_out USB B6 47 42

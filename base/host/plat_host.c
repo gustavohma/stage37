@@ -141,6 +141,13 @@ uint32_t plat_pad_hits(void)
     return hsmk_layout == SMK_PADS_OWN ? h : 0u;
 }
 uint32_t plat_pads_held(void) { return hsmk_pads_held; }
+static int32_t hsmk_k5;                        /* "k5 N": K5's detents, taken only while the app has it as an encoder */
+int32_t plat_k5(int on)
+{
+    int32_t n = hsmk_k5;
+    hsmk_k5 = 0;
+    return on ? n : 0;
+}
 int plat_fader(int i) { return i >= 0 && i < 4 ? hsmk_fad[i] : -1; }
 int plat_wheels(int32_t *pitch, int32_t *modw)
 {
@@ -924,6 +931,10 @@ static int hsmk_cmd(const char *cmd, const char *a, const char *b, const char *c
         if (hsmk_fad[i] < 0)                     /* (the device's first readings: where it rests) */
             hsmk_fad[i] = atoi(b) ? 0 : 1, run_ms(20);
         hsmk_fad[i] = atoi(b) < 0 ? 0 : atoi(b) > 127 ? 127 : atoi(b);
+        return 1;
+    }
+    if (!strcmp(cmd, "k5")) {
+        hsmk_k5 += atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "wheel")) {

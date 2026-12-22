@@ -1,0 +1,108 @@
+master 3600
+wait 400
+tap HOME
+wait 300
+expect ctrl 1
+echo de fabrica: pads no 10, knobs e faders no 1, rodas com as teclas
+expect ch_pad 10
+expect ch_knob 1
+expect ch_fader 1
+expect ch_pitch 17
+expect ch_mod 17
+press GLO
+wait 200
+shot g1.png
+echo K3: canal dos pads
+turn K2 1
+wait 100
+expect ch_pad 11
+echo GLOBE + pad 3: canal 3 (e nao toca)
+out
+tappad 2
+wait 100
+expect ch_pad 3
+shot g2.png
+echo a seta: os outros canais
+tap RIGHT
+wait 200
+shot g3.png
+k5 1
+wait 50
+k5 1
+wait 50
+expect ch_pitch 2
+turn SELECT 1
+wait 50
+expect ch_mod 1
+turn K3 1
+wait 50
+turn K3 1
+wait 50
+turn K3 1
+wait 50
+expect ch_knob 4
+expect ch_pad 3
+turn K4 -1
+wait 50
+expect ch_fader 17
+wait 200
+shot g4.png
+tap LEFT
+wait 100
+turn K1 1
+wait 50
+turn K1 1
+wait 100
+expect kmask 4
+expect ch_pitch 2
+release GLO
+wait 100
+tap GLO
+wait 200
+echo o que sai
+out
+tappad 0
+wait 100
+expect_out USB 92 2C 64
+out
+turn K1 3
+wait 100
+expect_out USB B3 4A 46
+out
+fader 0 100
+wait 100
+fader 0 50
+wait 100
+expect_out USB B2 07 32
+echo reinicia: guardado
+wait 4000
+reboot
+wait 500
+expect ch_pad 3
+expect ch_knob 4
+expect ch_fader 17
+expect ch_pitch 2
+expect ch_mod 1
+expect kmask 4
+echo ajustes da 1.1 publicada: abre com os canais do mapa e o resto igual
+expect grava_velho 1
+reboot
+wait 500
+expect ch_pad 10
+expect ch_pitch 17
+expect kmask 4
+expect ctrl 1
+echo um mapa novo com outros canais vale
+press GLO
+wait 100
+tappad 4
+wait 100
+expect ch_pad 5
+release GLO
+wait 100
+tap GLO
+wait 100
+expect ch_outro_mapa 1
+reboot
+wait 500
+expect ch_pad 10

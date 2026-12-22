@@ -1,0 +1,124 @@
+master 3600
+wait 400
+tap HOME
+wait 300
+echo um toque abre e trava; as teclas e os pads continuam tocando
+tap GLO
+wait 300
+expect menu 1
+leds
+shot k1.png
+out
+keybed 2 down 100
+wait 60
+keybed 2 up
+wait 100
+expect kmask 1
+expect_out USB 80 32 00
+tappad 0
+wait 100
+expect_out USB 99 2C 64
+expect ch_pad 10
+fader 0 100
+wait 100
+fader 0 50
+wait 100
+expect_out USB B0 07 32
+echo girar K5 a K8 ja mostra a outra pagina
+expect mpag 0
+k5 1
+wait 100
+expect mpag 1
+expect ch_pitch 1
+turn PRESET -1
+wait 100
+expect curve 1
+turn ALGO 1
+wait 100
+expect ped 1
+wait 1900
+shot k2.png
+turn K1 1
+wait 100
+expect mpag 0
+expect kmask 2
+out
+turn K3 1
+wait 100
+expect ch_knob 2
+echo com o GLOBE seguro, a tecla escolhe o canal e a tela continua aberta
+press GLO
+wait 100
+keybed 4 down 100
+wait 60
+keybed 4 up
+wait 100
+expect kmask 16
+release GLO
+wait 100
+expect menu 1
+echo guarda na memoria com a tela aberta
+wait 4500
+expect sujo 0
+reboot
+wait 500
+expect menu 0
+expect kmask 16
+expect ch_knob 2
+expect curve 1
+echo abre e fecha; o K5 volta a mandar CC sem pular
+tap GLO
+wait 200
+expect menu 1
+tap GLO
+wait 200
+expect menu 0
+out
+wait 200
+turn K1 1
+wait 100
+expect_out USB B1 4A 42
+echo PATCH sai dos ajustes e troca o modo
+tap GLO
+wait 100
+tap HOME
+wait 200
+expect menu 0
+expect ctrl 0
+echo nos timbres: um pad sai dos ajustes e escolhe o timbre
+tap GLO
+wait 200
+expect menu 1
+fader 0 90
+wait 100
+fader 0 60
+wait 100
+shot k3.png
+tappad 2
+wait 200
+expect menu 0
+expect main 2
+echo segurar o pad com a tela aberta nao guarda sozinho; as duas setas nao apagam o timbre
+tap GLO
+wait 100
+press LEFT
+press RIGHT
+wait 3500
+release LEFT
+release RIGHT
+wait 100
+expect menu 1
+tap GLO
+wait 200
+expect menu 0
+shot k4.png
+echo pendrive por baixo: SEQ volta para a tela dele
+tap SEQ
+wait 200
+tap GLO
+wait 200
+expect menu 1
+tap SEQ
+wait 300
+expect menu 0
+shot k5.png

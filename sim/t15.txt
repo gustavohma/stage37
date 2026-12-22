@@ -38,6 +38,8 @@ wait 100
 expect ped 1
 shot menu_ped.png
 release GLO
+wait 100
+tap GLO
 wait 200
 expect menu 0
 out
@@ -50,13 +52,15 @@ expect_out USB 82 37 00
 expect_out USB 85 37 00
 press GLO
 wait 100
-turn K2 1
+turn K1 1
 wait 100
 expect kmask 2
 turn ALGO -1
 wait 100
 expect ped 0
 release GLO
+wait 100
+tap GLO
 wait 200
 out
 pedal 1023

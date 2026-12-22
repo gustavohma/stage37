@@ -12,6 +12,8 @@
 enum { FM1_ADC_BATT = 3, FM1_ADC_MASTER = 4 };
 #define SMK_ENC_MASTER 4u          /* K5: K1..K4 are the page's knobs (KNOB 1..4), K5..K8 the FM-1's top row */
 static int32_t smk_master = 724;
+static volatile uint8_t smk_k5_free;   /* Stage 37: 1 while the app takes K5 as a plain encoder (plat_k5): the pot stays put */
+static volatile int32_t smk_k5_n;
 static void fm1_adc_init(void) {}
 static int32_t fm1_enc_take(uint32_t e);
 static int32_t fm1_adc_read(uint32_t ch)
@@ -19,7 +21,11 @@ static int32_t fm1_adc_read(uint32_t ch)
     if (ch == FM1_ADC_BATT)
         return fm1_in.batt ? (int32_t)fm1_in.batt : -1;
     if (ch == FM1_ADC_MASTER) {
-        smk_master += fm1_enc_take(SMK_ENC_MASTER) * 24;
+        int32_t d = fm1_enc_take(SMK_ENC_MASTER);
+        if (smk_k5_free)
+            smk_k5_n += d;
+        else
+            smk_master += d * 24;
         smk_master = smk_master < 0 ? 0 : smk_master > 1023 ? 1023 : smk_master;
         return smk_master;
     }

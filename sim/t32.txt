@@ -1,0 +1,103 @@
+# banco 2 dos pads: 16 timbres (PALCO_BANCO = um banco de 16 com 9, 10, 11 e 16 ocupados)
+wait 500
+expect tbank 0
+expect main 0
+shot b1.png
+press KNOB_BANK
+press FADER_BANK
+wait 80
+expect tbank 1
+release KNOB_BANK
+release FADER_BANK
+wait 80
+expect tbank 1
+expect main 0
+expect edit 0
+pads
+shot b2.png
+tappad 0
+wait 80
+expect main 8
+shot b3.png
+tappad 3
+wait 80
+expect main 8
+shot b4.png
+tappad 9
+wait 80
+expect layer 9
+tappad 15
+wait 80
+expect layer 15
+shot b5.png
+pads
+press KNOB_BANK
+press FADER_BANK
+wait 80
+release FADER_BANK
+release KNOB_BANK
+wait 80
+expect tbank 0
+expect main 8
+expect layer 15
+pads
+tappad 9
+wait 80
+expect layer 1
+keybed 24 down
+wait 300
+# (o Rhodes tem motor proprio e nao conta aqui: esta e a voz do DX do layer)
+expect voices 1
+keybed 24 up
+wait 200
+tappad 2
+wait 80
+expect main 2
+expect layer 1
+tap KNOB_BANK
+wait 80
+expect edit 1
+tap KNOB_BANK
+wait 80
+expect edit 0
+press KNOB_BANK
+press FADER_BANK
+wait 80
+release FADER_BANK
+release KNOB_BANK
+wait 80
+tappad 0
+wait 80
+expect main 8
+turn K1 5
+wait 60
+pad 0 down
+wait 3300
+pad 0 up
+expect has2 1
+expect has 0
+tappad 1
+wait 80
+expect main 9
+wait 4000
+reboot
+wait 500
+expect main 9
+expect layer 1
+expect has2 1
+expect tbank 1
+shot b6.png
+# instalou outro firmware, sem o banco 2: volta ao primeiro timbre, e o equalizador e o resto ficam
+tap KNOB_BANK
+wait 80
+tap GLO
+wait 100
+tap GLO
+wait 5200
+expect tira_banco 1
+reboot
+wait 500
+expect main 0
+expect layer 1
+expect tbank 0
+expect has2 1

@@ -8,8 +8,10 @@
   const TIPO = ['Piano calculado', 'FM (DX7)', 'Piano elétrico', 'Cordas', 'Órgão', 'Amostra', 'Sintetizador'];
   /* medido na compilacao de 17/12 (sim/compila.py --medir): o firmware tem 605 KB; o motor basico ocupa 182 KB.
    * O Rhodes e o orgao com Leslie sao pecas opcionais do firmware: so entram (e so gastam) se algum pad usar. */
-  const BANK_MAX = 346 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/basico.bin, com Bluetooth e pendrive: 354.612 B) */
-  const BANK_MAX_MKE = 398 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 408.848 B) */
+  const BANK_MAX = 336 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/elite/basico.bin, com Bluetooth e pendrive: 344.992 B) */
+  /* o mesmo no Pro e no Elite sem uma das funcoes, ou sem as duas (fw/<modelo>/sem-.../basico.bin: 383.240, 363.020 e 400.092 B) */
+  const BANK_MAX_SEM = { 'sem-bt': 372 * 1024, 'sem-pen': 353 * 1024, 'sem-os-dois': 389 * 1024 };
+  const BANK_MAX_MKE = 389 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 399.076 B) */
   const BANK_MAX_FM1 = 367 * 1024;             /* o mesmo no FM-1 (fw/fm1/basico.bin: 378.604 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
 
@@ -453,7 +455,7 @@
     const b = new Uint8Array(CTL_N);                /* "PKC4": palco.h diz o que e cada byte */
     b.fill(255, 156, 172);
     b.set([0x50, 0x4B, 0x43, 0x34]);
-    (slots || []).forEach((s, i) => { if (s && s.tone >= 0) b[156 + i * 2] = s.tone; if (s && s.rev >= 0) b[157 + i * 2] = s.rev; });   /* padrao de fabrica de cada timbre */
+    (slots || []).slice(0, 8).forEach((s, i) => { if (s && s.tone >= 0) b[156 + i * 2] = s.tone; if (s && s.rev >= 0) b[157 + i * 2] = s.rev; });   /* padrao de fabrica de cada timbre */
     c.knobs.forEach((k, i) => {
       const s = i >> 3, j = (i & 7) * 2;
       b[(s ? 196 : 4) + j] = k.cc & 127; b[(s ? 197 : 5) + j] = k.ch & 15; b[(s ? 212 : 172) + j] = k.lo & 127; b[(s ? 213 : 173) + j] = k.hi & 127;
@@ -477,17 +479,23 @@
     b[888] = c.toque >= 0 && c.toque <= 3 ? c.toque : 255;
     return b;
   }
-  function buildBank(slots, ctl, cores) {   /* slots: 8 timbres ou null; ctl: o mapa do controlador (so no arquivo que vai para o teclado) */
-    let off = 400;
+  /* com timbre no banco 2 dos pads (9 a 16) o cabecalho tem 16 lugares e a versao 2; sem nenhum, o arquivo e o de sempre, com 8 */
+  const doisBancos = (slots) => slots.slice(8).some(Boolean);
+  const cabec = (slots) => 16 + (doisBancos(slots) ? 16 : 8) * 48;
+  function buildBank(slots, ctl, cores) {   /* slots: 8 ou 16 timbres ou null; ctl: o mapa do controlador (so no arquivo que vai para o teclado) */
+    const nsl = doisBancos(slots) ? 16 : 8;
+    slots = slots.slice(0, nsl);
+    let off = cabec(slots);
     const offs = slots.map((s) => { if (!s) return 0; const o = off; off += (s.data.length + 3) & ~3; return o; });
     const b = new Uint8Array(off + (ctl ? CTL_N : 0)), v = new DataView(b.buffer);
-    v.setUint32(0, 0x31424C50, true); v.setUint32(4, b.length, true); v.setUint32(8, 1, true);
+    v.setUint32(0, 0x31424C50, true); v.setUint32(4, b.length, true); v.setUint32(8, nsl / 8, true);
     if (ctl) { v.setUint32(12, off, true); b.set(ctlBlob(ctl, slots), off); }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < nsl; i++) {
       const o = 16 + i * 48, s = slots[i];
       if (!s) { b[o + 36] = 255; continue; }
       b.set(latin1(limpa(s.name), 12), o);
       b.set(latin1((s.sub || '').slice(0, 21), 24), o + 12);
+      if (i >= 8) { b[o + 34] = s.tone >= 0 ? s.tone + 1 : 0; b[o + 35] = s.rev >= 0 ? s.rev + 1 : 0; }   /* o padrao de fabrica: no banco 1 vai no mapa */
       b[o + 36] = s.type; b[o + 37] = s.icon; b[o + 38] = s.fx; b[o + 39] = cores ? cores[i] | 0 : 0;
       v.setUint32(o + 40, offs[i], true); v.setUint32(o + 44, s.data.length, true);
       b.set(s.data, offs[i]);
@@ -495,7 +503,7 @@
     return b;
   }
   const motorOf = (slots) => Object.keys(MOTOR).reduce((n, t) => n + (slots.some((s) => s && s.type === +t) ? MOTOR[t] : 0), 0);
-  const sizeOf = (slots) => 400 + CTL_N + motorOf(slots) + slots.reduce((n, s) => n + (s ? (s.data.length + 3) & ~3 : 0), 0);
+  const sizeOf = (slots) => cabec(slots) + CTL_N + motorOf(slots) + slots.reduce((n, s) => n + (s ? (s.data.length + 3) & ~3 : 0), 0);
 
   /* ---------------------------------------------------------------- a biblioteca que ja vem */
   const env = (r1, r2, r3, r4, l1, l2, l3, l4) => ({ r: [r1, r2, r3, r4], l: [l1, l2, l3, l4] });
@@ -503,12 +511,12 @@
   function library(piano, fmini, leve) {
     const L = [];
     const add = (cat, name, sub, type, icon, fx, data) => L.push({ id: name, cat, name, sub, type, icon, fx, data });
-    if (piano) add('Pianos', 'PIANO', 'Piano de cauda completo', T.PIANO, 0, FX.WIDTH, piano);
-    if (leve) add('Pianos', 'PIANO LEVE', 'Mesmo piano, metade da memória', T.PIANO, 0, FX.WIDTH, leve);
+    if (piano) add('Pianos', 'PIANO', 'Piano de cauda', T.PIANO, 0, FX.WIDTH, piano);
+    if (leve) add('Pianos', 'PIANO LEVE', 'Piano, meia memória', T.PIANO, 0, FX.WIDTH, leve);
     /* o piano eletrico do Frodhes: tipo (0 STAGE 77, 1 SUITCASE, 2 EARLY FELT, 3 BELL DYNO), BARK, BELL, TONE, martelo, sustentacao, abafador */
     const rh = (t, bark, bell, tone, ham, dec, rel) => new Uint8Array([t, bark, bell, tone, ham, dec, rel, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     add('Elétricos', 'RHODES', 'Stage 77, do Frodhes', T.RHODES, 2, FX.TREMOLO, rh(0, 64, 64, 64, 64, 64, 64));
-    add('Elétricos', 'RHODES SINO', 'Dyno, sino bem na frente', T.RHODES, 2, FX.CHORUS, rh(3, 54, 104, 88, 72, 64, 64));
+    add('Elétricos', 'RHODES SINO', 'Dyno, sino na frente', T.RHODES, 2, FX.CHORUS, rh(3, 54, 104, 88, 72, 64, 64));
     add('Elétricos', 'RHODES MOLE', 'Abafado, para balada', T.RHODES, 2, FX.CHORUS, rh(0, 40, 50, 36, 36, 78, 64));
     add('Elétricos', 'RHODES FORTE', 'Rosna quando aperta', T.RHODES, 2, FX.TREMOLO, rh(0, 108, 70, 92, 96, 60, 64));
     add('Elétricos', 'DX PIANO', 'Elétrico FM anos 80', T.FM, 1, FX.CHORUS, fmVoice({ name: 'E.PIANO', alg: 5, fb: 4, ops: [
@@ -529,8 +537,8 @@
       Object.assign(env(95, o.dc + 9, o.dc, 50, 99, 95, 0, 0), { ol: o.m - 8, kvs: o.mk ?? 3, rs: 3, d: o.dt, c: o.mc ?? 1 })] });
     add('Elétricos', 'DX FULLTINES', 'FM cheio, sino forte', T.FM, 1, FX.CHORUS, dxep('FULLTINES', { tn: 64, tc: 14, td: 42, m: 84, dt: 7, dc: 22 }));
     add('Elétricos', 'DX LEGEND', 'FM largo e vidrado', T.FM, 1, FX.CHORUS, dxep('LEGEND', { tn: 58, tc: 10, td: 34, tk: 2, m: 74, mk: 2, dt: 7, dc: 17, fb: 3 }));
-    add('Elétricos', 'DX BALADA', 'FM macio, sustenta mais', T.FM, 1, FX.CHORUS, dxep('BALADA', { tn: 42, tc: 14, td: 46, m: 66, mk: 2, dt: 5, dc: 15, fb: 2 }));
-    add('Elétricos', 'DX CRISTAL', 'FM de vidro, bem agudo', T.FM, 1, FX.CHORUS, dxep('CRISTAL', { tn: 62, tc: 21, td: 38, m: 62, dt: 6, dc: 19, fb: 1 }));
+    add('Elétricos', 'DX BALADA', 'FM macio e longo', T.FM, 1, FX.CHORUS, dxep('BALADA', { tn: 42, tc: 14, td: 46, m: 66, mk: 2, dt: 5, dc: 15, fb: 2 }));
+    add('Elétricos', 'DX CRISTAL', 'FM de vidro, agudo', T.FM, 1, FX.CHORUS, dxep('CRISTAL', { tn: 62, tc: 21, td: 38, m: 62, dt: 6, dc: 19, fb: 1 }));
     /* sons de FM que nao sao teclado: menos de 1 KB cada (uma voz de DX7) */
     add('Diversos', 'MARIMBA', 'Marimba de FM', T.FM, 1, FX.NONE, fmVoice({ name: 'MARIMBA', alg: 5, fb: 0, ops: [
       Object.assign(env(99, 38, 27, 30, 99, 72, 0, 0), { ol: 99, kvs: 3, rs: 4 }),
@@ -589,7 +597,7 @@
       op(S(72, 92, 52), 92, 1, { kvs: 2, rs: 1, d: 3 }), op(env(56, 36, 30, 52, 99, 84, 76, 0), 69, 1, { kvs: 4, rs: 1, d: -2 }),
       op(S(72, 92, 52), 92, 1, { kvs: 2, rs: 1, d: -3 }), op(env(60, 36, 30, 52, 99, 86, 78, 0), 67, 1, { kvs: 4 })]);
     add('Synth: pads', 'PAD', 'Pad de cordas', T.STRINGS, 3, FX.CHORUS, f32(1, 1, 1, 0));
-    add('Synth: pads', 'PAD LOW', 'Pad lento, cutoff baixo', T.STRINGS, 3, FX.CHORUS, f32(0.22, 0.45, 1.5, -0.7));
+    add('Synth: pads', 'PAD LOW', 'Pad lento e escuro', T.STRINGS, 3, FX.CHORUS, f32(0.22, 0.45, 1.5, -0.7));
     Object.assign(L[L.length - 1], { tone: 15, rev: 60 });   /* de fabrica: cutoff 15, reverb 60 */
     add('Strings', 'STRINGS', 'Cordas vivas', T.STRINGS, 3, FX.CHORUS, f32(3.0, 1.8, 0.8, 0.6));
     add('Órgãos', 'JAZZ B3', 'Jazz, com percussão', T.ORGAN, 4, FX.LESLIE, organ('888000000', 3));
@@ -600,12 +608,12 @@
     add('Órgãos', 'IGREJA', 'Barras 806606006', T.ORGAN, 4, FX.LESLIE, organ('806606006', 0, 0.3, 0.8));
     for (const f of fmini || [])               /* os 200 timbres de fabrica do FMini-1 (fmini.js) */
       if (!['Synth: teclas', 'Synth: plucks', 'Synth: efeitos'].includes(f.cat))   /* (teclas, plucks e efeitos do FMini-1 ficam de fora: ele nao quis) */
-        add(f.cat, limpa(f.name), 'FMini-1' + (f.mono ? ', uma nota por vez' : ''), T.SYNTH, 1, f.coro ? FX.CHORUS : FX.NONE, b64(f.b64));
+        add(f.cat, limpa(f.name), 'FMini-1' + (f.mono ? ', monofônico' : ''), T.SYNTH, 1, f.coro ? FX.CHORUS : FX.NONE, b64(f.b64));
     return L;
   }
   const PADRAO = ['PIANO', 'DX PIANO', 'MOOG BASS', 'PAD LOW', 'GOSPEL', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];   /* 1.1 com Bluetooth e pendrive: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 (o banco cabe) */
 
-  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_MKE, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
+  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -64,7 +64,7 @@ static struct {
     float lev, levt, meter;
 } part_[2];
 static float tone_[NSLOT], fxa[NSLOT], rev_amt, rvs[2], bend_r, mod_;   /* rvs: reverb de cada parte; rev_amt: o maior dos dois */
-static uint8_t atk_[NSLOT], rel_[NSLOT] = {25, 25, 25, 25, 25, 25, 25, 25};   /* knobs de ataque e release de cada timbre, 0..100 */
+static uint8_t atk_[NSLOT], rel_[NSLOT];   /* knobs de ataque e release de cada timbre, 0..100 */
 /* release: 25 = o natural do timbre; de 4x mais curto (0) a 64x mais longo (100). log2 do quanto, por timbre: */
 static float rel_l2(int ts) { return ((float)rel_[(unsigned)ts < NSLOT ? ts : 0] - 25.0f) * 0.08f; }
 static float rel_x(int ts) { return fm_exp2f(rel_l2(ts)); }
@@ -74,7 +74,8 @@ static const float SGT[NTYPE] = {1.0f, 0.13f, 0.42f, 0.46f, 0.26f, 0.50f, 0.62f}
 static const float SEND[NTYPE] = {0.55f, 0.75f, 0.60f, 1.15f, 0.45f, 0.70f, 0.50f};
 static const uint8_t CAP[NTYPE] = {NPV, NFV, 14, 12, 0, 16, 8};   /* amostra: 16 notas; as camadas dividem as NSV leituras */
 
-const pkb_slot *pk_slot(int i) { return bank && (unsigned)i < NSLOT && bank->slot[i].type < NTYPE ? &bank->slot[i] : 0; }
+static uint8_t nslot_ = 8;                   /* quantos o banco instalado tem: 8 ou 16 */
+const pkb_slot *pk_slot(int i) { return bank && (unsigned)i < nslot_ && bank->slot[i].type < NTYPE ? &bank->slot[i] : 0; }
 static int type_of(int part)
 {
     const pkb_slot *s = pk_slot(part_[part].slot);
@@ -1343,9 +1344,10 @@ int pk_bank(const void *b)
     organ_keys();
     bank = 0;
     part_[0].slot = part_[1].slot = S_OFF;
-    if (!h || h->magic != PKB_MAGIC || h->size < sizeof *h)
+    if (!h || h->magic != PKB_MAGIC || h->size < sizeof *h - (h->version < 2u ? 8u * sizeof(pkb_slot) : 0u))
         return -1;
-    for (i = 0; i < NSLOT; i++)
+    nslot_ = h->version < 2u ? 8 : 16;
+    for (i = 0; i < nslot_; i++)
         if (h->slot[i].type < NTYPE && (h->slot[i].off > h->size || h->slot[i].len > h->size - h->slot[i].off))
             return -1;
     bank = h;
@@ -1718,7 +1720,7 @@ void pk_init(void)
             cho[k][i] = 0.0f;
     }
     for (i = 0; i < NSLOT; i++)
-        tone_[i] = 0.5f, fxa[i] = 0.5f;
+        tone_[i] = 0.5f, fxa[i] = 0.5f, rel_[i] = 25;
     bend_r = 1.0f;
     pk_reverb(0.316f);
 }

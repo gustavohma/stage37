@@ -1,0 +1,165 @@
+master 3600
+wait 400
+echo NOTE REPEAT: um clique liga; acorde inteiro a cada 125 ms
+expect fast 0
+tap LFO
+wait 60
+expect nr_on 1
+expect fast 0
+leds
+shot n1.png
+out
+keybed 0 down 100
+keybed 4 down 100
+keybed 7 down 100
+wait 1065
+expect arp_teclas 3
+expect arp_soando >1
+expect arp_s0 48
+expect arp_s1 48
+expect arp_s5 48
+expect arp_t8 >43900
+expect arp_t8 <44300
+keybed 0 up
+keybed 4 up
+keybed 7 up
+wait 60
+expect arp_teclas 0
+expect arp_soando 0
+expect_out USB 80 30 00
+expect_out USB 80 34 00
+expect_out USB 80 37 00
+echo segurar 2 s nao abre
+press LFO
+wait 2000
+release LFO
+wait 60
+expect menu 0
+expect nr_on 0
+echo segurar 3 s abre
+press LFO
+wait 3200
+release LFO
+wait 60
+expect menu 4
+expect nr_on 1
+shot n2.png
+turn K2 -1
+wait 60
+turn K2 -1
+wait 60
+expect nr_div 1
+expect ar_div 1
+turn K2 1
+wait 60
+expect nr_div 2
+expect ar_div 1
+turn K3 1
+turn K4 1
+turn SELECT 1
+wait 60
+expect ar_modo 0
+expect ar_oct 0
+expect ar_seg 0
+turn K1 1
+wait 200
+expect ar_bpm 121
+turn K1 -1
+wait 200
+turn ALGO 1
+wait 60
+expect ar_sw 51
+turn ALGO -1
+wait 60
+turn K2 -1
+wait 60
+shot n3.png
+echo um clique sai e deixa ligado
+tap LFO
+wait 60
+expect menu 0
+expect nr_on 1
+echo ARP com as teclas seguras: um desliga o outro e continua
+keybed 0 down 100
+keybed 4 down 100
+wait 300
+tap ARP
+wait 60
+expect ar_on 1
+expect nr_on 0
+expect arp_teclas 2
+wait 600
+expect arp_s0 48
+expect arp_s1 52
+tap LFO
+wait 60
+expect ar_on 0
+expect nr_on 1
+expect arp_teclas 2
+wait 600
+expect arp_s1 48
+expect arp_soando <3
+echo desligar cala
+tap LFO
+wait 60
+expect nr_on 0
+expect arp_soando 0
+keybed 0 up
+keybed 4 up
+echo SEGURAR do ARP nao vale no NOTE REPEAT
+press ARP
+wait 3200
+release ARP
+turn SELECT 1
+wait 60
+expect ar_seg 1
+tap ARP
+wait 60
+tap LFO
+wait 60
+expect nr_on 1
+keybed 5 down 100
+wait 100
+keybed 5 up
+wait 60
+expect arp_teclas 0
+expect arp_soando 0
+echo dentro do GLOBE: liga e desliga sem sair
+tap GLO
+wait 60
+expect menu 1
+tap LFO
+wait 60
+expect menu 1
+expect nr_on 0
+tap GLO
+wait 60
+expect menu 0
+echo controlador
+tap HOME
+wait 200
+expect ctrl 1
+tap LFO
+wait 60
+expect nr_on 1
+leds
+out
+keybed 12 down 100
+wait 300
+keybed 12 up
+wait 60
+expect_out USB 80 3C 00
+tap HOME
+wait 200
+echo guarda a divisao, comeca desligado; quem tinha o Leslie rapido volta ao lento
+wait 4500
+expect leslie_velho 1
+reboot
+wait 400
+expect nr_on 0
+expect nr_div 1
+expect fast 0
+expect grava_velho 1
+reboot
+wait 400
+expect nr_div 3

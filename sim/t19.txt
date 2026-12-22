@@ -8,3 +8,5 @@ wait 300
 shot menu.png
 release GLO
 wait 100
+tap GLO
+wait 100

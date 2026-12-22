@@ -147,6 +147,13 @@ uint32_t plat_pads_held(void)
             out |= 1u << p;
     return out;
 }
+int32_t plat_k5(int on)                          /* (main loop, as fm1_adc_read) */
+{
+    int32_t n = smk_k5_n;
+    smk_k5_n = 0;
+    smk_k5_free = (uint8_t)(on != 0);
+    return on ? n : 0;
+}
 int plat_fader(int i) { return fm1_in.frames < 200u || (uint32_t)i > 3u ? -1 : (int)fm1_in.fader[i]; }
 void plat_pad_rgb(int pad, uint8_t r, uint8_t g, uint8_t b)
 {

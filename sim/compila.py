@@ -26,6 +26,8 @@ build.tc = tc
 BLE_NOVO = "--ble" in sys.argv
 if BLE_NOVO:
     sys.argv.remove("--ble")
+# no SMK-37 a versao completa ja nao cabe nos 96 KB: o mesmo mapa de 108 KB que ele usa com Bluetooth
+MAPA_NOVO = "--fm1" not in sys.argv
 NOVA = RAIZ / "app" / "radio" / "fm1-base"           # (copia de ref/fm1-base-smksynth: app/radio/fm1-base/ORIGEM.md)
 def ble_unidade():
     import shutil
@@ -43,9 +45,9 @@ def ble_unidade():
     return o
 _tc = tc
 def tc_ble(tool, *args):
-    if tool == "pi32v2/bin/ld" and BLE_NOVO and "-T" in args and Path(args[list(args).index("-T") + 1]).name == "app.ld":
+    if tool == "pi32v2/bin/ld" and (BLE_NOVO or MAPA_NOVO) and "-T" in args and Path(args[list(args).index("-T") + 1]).name == "app.ld":
         a = list(args)
-        o = ble_unidade()
+        o = ble_unidade() if BLE_NOVO else None
         i = a.index("-T")
         txt = Path(a[i + 1]).read_text()
         novo = txt.replace("RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6000",
@@ -57,7 +59,8 @@ def tc_ble(tool, *args):
         ld = build.OUT / "radio.ld"
         ld.write_text(novo)
         a[i + 1] = ld
-        a.insert(a.index("-o"), o)
+        if o:
+            a.insert(a.index("-o"), o)
         return _tc(tool, *a)
     return _tc(tool, *args)
 build.tc = tc_ble
@@ -85,6 +88,8 @@ def tc_pen(tool, *args):
 build.tc = tc_pen
 if BLE_NOVO:
     build.CFLAGS = build.CFLAGS + ["-DSTAGE_BLE=1"]
+if "mke" not in sys.argv and "--fm1" not in sys.argv:   # no Pro e no Elite, os botoes do que ficou de fora avisam (app.c)
+    build.CFLAGS = build.CFLAGS + ([] if BLE_NOVO else ["-DSTAGE_SEM_BT=1"]) + ([] if PENDRIVE else ["-DSTAGE_SEM_PEN=1"])
 build.use_docker = lambda: False
 build.toolchain = lambda: TC
 _gen = build.generate

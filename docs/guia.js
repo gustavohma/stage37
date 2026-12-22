@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/* Stage 37: o assistente do site. Um bonequinho (um SMK-37 com rosto) pergunta o que a pessoa quer fazer (instalar pela
+ * primeira vez, atualizar, trocar timbres, configurar o controlador, pendrive, resolver um problema) e mostra onde clicar.
+ * Nao instala nada sozinho: quem clica e a pessoa, nos mesmos botoes da pagina. Ele so aponta, escuta o que o app.js
+ * avisa (evento 'stage37') e escolhe o proximo passo. Textos em portugues; o ingles vem do idioma.js (en_extra.py). */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const BONECO = '<svg viewBox="0 0 128 92" aria-hidden="true"><g class="gpula">'
+    + '<rect x="8" y="14" width="104" height="58" rx="10" fill="#eef3f0" stroke="#b9c7c0" stroke-width="2"/>'
+    + '<rect x="27" y="20" width="66" height="30" rx="7" fill="#07100b"/>'
+    + '<g class="golho" fill="#2ee670"><rect x="42" y="27" width="8" height="11" rx="4"/><rect x="70" y="27" width="8" height="11" rx="4"/></g>'
+    + '<path d="M53 40 Q60 46 67 40" fill="none" stroke="#2ee670" stroke-width="3" stroke-linecap="round"/>'
+    + '<g fill="#1c2420"><circle cx="18" cy="26" r="4"/><circle cx="18" cy="40" r="4"/><circle cx="102" cy="26" r="4"/><circle cx="102" cy="40" r="4"/></g>'
+    + '<rect x="14" y="54" width="92" height="14" rx="2" fill="#fff" stroke="#b9c7c0"/>'
+    + '<g stroke="#b9c7c0"><path d="M27 54v14M40 54v14M53 54v14M66 54v14M79 54v14M92 54v14"/></g>'
+    + '<g fill="#1c2420"><rect x="24" y="54" width="6" height="8"/><rect x="37" y="54" width="6" height="8"/><rect x="63" y="54" width="6" height="8"/><rect x="76" y="54" width="6" height="8"/><rect x="89" y="54" width="6" height="8"/></g>'
+    + '<path d="M40 72v10M80 72v10" stroke="#b9c7c0" stroke-width="5" stroke-linecap="round"/>'
+    + '<g class="gbraco"><path d="M110 46 Q118 40 114 28" fill="none" stroke="#b9c7c0" stroke-width="5" stroke-linecap="round"/><circle cx="114" cy="26" r="5" fill="#2ee670"/></g>'
+    + '</g></svg>';
+  const css = document.createElement('style');
+  css.textContent = `
+  .gchama { display:flex; gap:18px; align-items:center; background:var(--carta); border:1.5px solid var(--verde); border-radius:16px; padding:16px 20px; margin:26px 0; max-width:860px; }
+  .gchama svg { width:92px; flex:none; }
+  .gchama b { display:block; color:var(--branco); font-size:19px; line-height:1.3; }
+  .gchama p { margin:4px 0 0; font-size:15.5px; }
+  .gchama button { margin-left:auto; flex:none; }
+  #gluz { position:fixed; z-index:50; border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,.72); border:3px solid var(--verde); pointer-events:none; }
+  #gluz::after { content:''; position:absolute; inset:-3px; border-radius:14px; border:3px solid var(--verde); animation:gpulsa 1.4s ease-out infinite; }
+  #gluz.nada { border:0; } #gluz.nada::after { display:none; }
+  #gbalao { position:fixed; z-index:55; width:min(460px, calc(100vw - 24px)); background:#17211c; border:1.5px solid var(--verde); border-radius:16px; padding:16px 18px; box-shadow:0 14px 50px rgba(0,0,0,.7); }
+  #gbalao .gcab { display:flex; gap:14px; align-items:flex-start; }
+  #gbalao .gcab svg { width:76px; flex:none; margin-top:2px; }
+  #gbalao .gtxt { flex:1; min-width:0; }
+  #gbalao h4 { margin:0 26px 4px 0; font-size:18px; line-height:1.3; color:var(--branco); }
+  #gbalao p { margin:0 0 8px; font-size:15.5px; line-height:1.5; color:var(--texto); }
+  #gbalao p.gobs { font-size:14px; color:var(--fraco); }
+  #gbalao p.galerta { color:var(--alerta); }
+  #gbalao .gbts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  #gbalao .gbts.lista { flex-direction:column; } #gbalao .gbts.lista button { width:100%; text-align:left; padding:11px 14px; }
+  .gchama.mini { padding:8px 14px; margin:14px 0 22px; gap:12px; max-width:560px; border-color:var(--linha); } .gchama.mini svg { width:52px; } .gchama.mini b { font-size:16px; font-weight:600; }
+  #gbalao .gx { position:absolute; right:10px; top:8px; background:none; border:0; color:var(--fraco); font-size:22px; line-height:1; padding:6px 8px; }
+  #gbalao .gponta { position:absolute; width:16px; height:16px; background:#17211c; border:1.5px solid var(--verde); transform:rotate(45deg); }
+  #gbalao .gponta.cima { top:-9px; border-right:0; border-bottom:0; } #gbalao .gponta.baixo { bottom:-9px; border-left:0; border-top:0; }
+  #gdica { display:flex; gap:12px; align-items:center; background:#17211c; border:1.5px solid var(--verde); border-radius:12px; padding:10px 14px; margin:0 0 12px; color:var(--branco); font-size:15px; }
+  #gdica svg { width:56px; flex:none; }
+  .gpula { animation:gpula 1.8s ease-in-out infinite; } .golho { animation:gpisca 4.2s infinite; transform-origin:60px 32px; } .gbraco { animation:gacena 1.1s ease-in-out infinite alternate; transform-origin:110px 46px; }
+  @keyframes gpulsa { from { transform:scale(1); opacity:.9; } to { transform:scale(1.08, 1.25); opacity:0; } }
+  @keyframes gpula { 50% { transform:translateY(-4px); } }
+  @keyframes gpisca { 0%, 94%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+  @keyframes gacena { to { transform:rotate(18deg); } }
+  @media (max-width:640px) { .gchama { flex-wrap:wrap; } .gchama svg { width:70px; } .gchama > div { flex:1; min-width:180px; } .gchama button { margin-left:0; width:100%; } #gbalao { padding:12px 14px; } #gbalao .gcab svg { width:54px; } #gbalao h4 { font-size:16.5px; } #gbalao p { font-size:14.5px; } }
+  @media (prefers-reduced-motion:reduce) { .gpula, .golho, .gbraco, #gluz::after { animation:none; } }`;
+  document.head.append(css);
+
+  let passo = '', plano = 'novo', aba = '', luz = null, balao = null, alvo = null, quadro = 0, modelo = '', oficial = false;
+  const liga = () => vai(navigator.requestMIDIAccess ? 'cabo' : 'navegador');
+  const falta = () => !$('espaco').hidden && $('espaco').classList.contains('falta');   /* os timbres montados passam do espaco */
+  const limpo = (e) => { const t = e ? e.textContent.trim() : ''; return t; };
+
+  /* cada passo: onde apontar (alvo), o que dizer (t, p, obs, alerta) e os botoes [texto, o que faz, forte] */
+  const PASSOS = {
+    oi: () => ({ t: 'Oi! Eu te ajudo.', p: ['É a sua primeira vez, ou o seu teclado já tem o Stage 37?'],
+      bts: [['É a minha primeira vez', () => { plano = 'novo'; vai('novo'); }, 1], ['Já instalei', () => vai('menu'), 1]] }),
+    novo: () => ({ t: 'Vamos instalar', p: ['Vou mostrar onde clicar, um passo de cada vez. Você precisa do teclado, de um cabo USB e de alguns minutos.'],
+      bts: [['Vamos lá', liga, 1], ['Voltar', () => vai('oi')]] }),
+    menu: () => ({ t: 'O que você quer fazer?', p: [], lista: 1,
+      bts: [['Atualizar o firmware', () => { plano = 'atu'; vai('atu'); }], ['Trocar os timbres', () => { plano = 'tim'; vai('t1'); }], ['Configurar o controlador MIDI', () => { plano = 'ctl'; vai('c0'); }],
+        ['Tocar músicas do pendrive', () => vai('p1')], ['Resolver um problema', () => vai('erro')], ['Voltar', () => vai('oi')]] }),
+    /* atualizar */
+    atu: () => ({ t: 'Onde você montou os seus timbres?', p: ['Atualizar é enviar de novo: vai o firmware novo, junto com os timbres que estão no site. O site não consegue ler os timbres de dentro do teclado.'], lista: 1,
+      bts: [['Aqui, neste mesmo navegador', liga], ['Tenho o arquivo .stage37', () => vai('atuarq')], ['Uso os que vieram com ele', liga], ['Quero escolher de novo', () => { plano = 'tim'; vai('t1'); }], ['Voltar', () => vai('menu')]] }),
+    atuarq: () => ({ aba: 'inicio', alvo: '#atuabre', t: 'Abra o seu arquivo', p: ['Clique aqui e escolha o arquivo que você salvou. O nome termina em .stage37.'] }),
+    stage: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado já tem o Stage 37. Clique aqui', p: ['A versão nova entra por cima, com os timbres que estão montados no site.', 'O que você salvou no teclado, segurando o pad, continua lá.'] }),
+    /* trocar timbres */
+    t1: () => ({ aba: 'timbres', alvo: '#dpads', t: 'Clique no pad que você quer mudar', p: ['Use os pads de cima: cada um guarda um timbre.'], bts: [['Enviar para o teclado', () => vai(falta() ? 'cheio' : 't4')], ['Voltar', () => vai('menu')]] }),
+    t2: () => ({ aba: 'timbres', alvo: '#lib', t: 'Agora escolha o timbre', p: ['Clique em uma categoria e no nome de um timbre para ouvir nas teclas. Gostou? Clique em “Pôr no pad”.'],
+      bts: [['Escolher outro pad', () => vai('t1')], ['Trazer um timbre meu', () => vai('t5')]] }),
+    t3: () => ({ t: 'O timbre está no pad!', p: ['Quer trocar mais algum?'], bts: [['Trocar outro', () => vai('t1')], ['Enviar para o teclado', () => vai('t4'), 1]] }),
+    cheio: () => ({ aba: 'timbres', alvo: '#espaco', t: 'Os timbres não couberam', p: ['Use um dos botões deste quadro ou troque por um timbre menor.', 'O PIANO é o que mais ocupa. Para tirar um timbre, clique no × do pad.'], bts: [['Trocar outro', () => vai('t1')], ['Já resolvi', () => vai(falta() ? 'cheio' : 't3'), 1]] }),
+    t4: () => ({ aba: 'timbres', alvo: '.passo .enviar', t: 'Ligue o teclado no USB e clique aqui', p: ['Feche outros programas que usem o teclado.', 'Se o Chrome perguntar dos dispositivos MIDI, clique em Permitir.'] }),
+    t5: () => ({ aba: 'timbres', alvo: '.imp', t: 'Traga o seu timbre', p: ['Pode ser do DX7 (.syx), um SoundFont (.sf2) ou uma nota gravada. O timbre aparece na biblioteca, em “Seus timbres”.'], bts: [['Já está na biblioteca', () => vai('t2'), 1], ['Voltar', () => vai('t2')]] }),
+    /* controlador */
+    c0: () => ({ t: 'Você já tem tudo configurado no Midi Suite?', p: ['Se tiver, dá para trazer pronto. Se não, a gente monta aqui.'], bts: [['Sim, quero trazer', () => vai('c5'), 1], ['Não, vou montar aqui', () => vai('c1'), 1], ['Voltar', () => vai('menu')]] }),
+    c1: () => ({ aba: 'controlador', alvo: '#smk', t: 'Clique no que você quer mudar', p: ['Pode ser um pad, um knob, um fader ou uma das rodas.'] }),
+    c2: () => ({ aba: 'controlador', alvo: '#ctl_ed', t: 'Diga o que ele manda', p: ['Escolha o canal e o número. No pad, escolha também o tipo e a cor.'], bts: [['Mudar outro', () => vai('c1')], ['Enviar para o teclado', () => vai('c3'), 1]] }),
+    c3: () => ({ aba: 'controlador', alvo: '#ctlpanel .enviar', t: 'Ligue o teclado no USB e clique aqui', p: ['O mapa vai junto com os timbres que estão no site.'], obs: 'Quer guardar este mapa? Antes, dê um nome e clique em Salvar mapa, logo acima.' }),
+    c5: () => ({ aba: 'midisuite', alvo: '#mssolta', t: 'Escolha o arquivo do Midi Suite', p: ['É o preset que você exportou de lá. O nome termina em .smk37.'], bts: [['Não tenho o arquivo', () => vai('c1')]] }),
+    c6: () => ({ aba: 'midisuite', alvo: '#msusa', t: 'Leia o que mudou e clique aqui', p: ['O seu mapa abre na aba Controlador.'] }),
+    /* pendrive */
+    p1: () => ({ aba: 'pendrive', alvo: '#f_pen', t: 'Primeiro, converta as músicas', p: ['O teclado só toca WAV. Escolha aqui as suas músicas em MP3 ou outro formato, e o site baixa os arquivos prontos.'], bts: [['Já converti', () => vai('p2'), 1], ['Voltar', () => vai('menu')]] }),
+    p2: () => ({ aba: 'pendrive', alvo: '#pen2', t: 'Copie para o pendrive', p: ['O pendrive precisa estar em FAT32, e as músicas ficam soltas, fora de pastas.'], bts: [['Já copiei', () => vai('p3'), 1]] }),
+    p3: () => ({ aba: 'pendrive', alvo: '#pen3', t: 'Ligue o pendrive no teclado', p: ['Precisa de um cabo OTG em Y, com o carregador ligado junto.'], bts: [['Já liguei', () => vai('p4'), 1]] }),
+    p4: () => ({ aba: 'pendrive', alvo: '#pen4', t: 'Aperte SEQ no teclado e toque', p: ['As setas escolhem a música, e SEQ PLAY toca e para.'], bts: [['Entendi', fecha, 1], ['Fazer outra coisa', () => vai('menu')]] }),
+    /* problemas */
+    erro: () => ({ t: 'O que aconteceu?', p: [], lista: 1,
+      bts: [['A instalação parou no meio', liga], ['O site não acha o teclado', liga], ['Quero voltar ao firmware original', () => vai('volta')], ['Outro problema', () => vai('outroerro')], ['Voltar', () => vai('menu')]] }),
+    volta: () => ({ aba: 'instalar', alvo: '#gvolta', t: 'Voltar ao firmware original', p: ['Siga o que está neste quadro.'], bts: [['Entendi', fecha, 1]] }),
+    outroerro: () => ({ aba: 'instalar', alvo: '#gerro', t: 'Procure aqui o que aconteceu', p: ['Este quadro tem os problemas mais comuns e o que fazer em cada um.'], bts: [['Entendi', fecha, 1]] }),
+    /* instalar */
+    navegador: () => ({ t: 'Este navegador não fala com o teclado', p: ['Abra este site no Google Chrome, no computador ou em um celular Android. No iPhone e no iPad não funciona.'],
+      bts: [['Copiar o endereço do site', copia, 1], ['Fechar', fecha]] }),
+    cabo: () => ({ t: 'Ligue o teclado no USB', p: ['Use um cabo que passe dados. Alguns cabos de celular só carregam, e com eles o site não acha o teclado.', 'Feche outros programas que usem o teclado.'],
+      bts: [['Já liguei', () => vai('versao'), 1]] }),
+    versao: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Clique aqui', p: ['Assim eu vejo qual firmware está no seu teclado.', 'Se o Chrome perguntar dos dispositivos MIDI, clique em Permitir.'] }),
+    nada: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Não achei o teclado', p: ['Confira se ele está ligado e se o cabo está firme. Se estiver tudo certo, troque o cabo ou a porta USB.', 'Depois clique aqui de novo.'] }),
+    semmidi: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'O Chrome não deixou', p: ['Clique no ícone ao lado do endereço do site e deixe “Dispositivos MIDI” em Permitir.', 'Depois clique aqui de novo.'] }),
+    estranho: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Este não é o teclado certo', p: ['O Stage 37 é só para o SMK-37 Pro, o SMK-37 Elite e o MKE-P37. Deixe só o seu teclado ligado no USB e clique aqui de novo.'] }),
+    presa: () => ({ aba: 'instalar', alvo: '.passo .verteclado', t: 'Desligue e ligue o teclado', p: ['Ele ficou parado no meio de outra atualização. Quando a tela voltar, clique aqui de novo.'] }),
+    antigo: () => ({ aba: 'instalar', alvo: '#v016 > summary', t: 'Seu teclado precisa do V016 antes', p: ['Ele está com um firmware mais antigo, e assim o Stage 37 não instala. O V016 é o firmware original da M-VAVE.', 'Você pode usar o programa da M-VAVE, que é o caminho oficial, ou fazer por aqui, que é um jeito novo e ainda em teste.'],
+      bts: [['Usar o programa da M-VAVE', () => vai('mupgrade'), 1], ['Fazer por aqui', () => vai('baixa')]] }),
+    mupgrade: () => ({ aba: 'instalar', alvo: '#v016 .dentro > p', t: 'Pelo programa da M-VAVE', p: ['Siga o que está neste quadro. Quando o teclado estiver no V016, volte aqui.'], bts: [['Já está no V016', () => vai('versao'), 1]] }),
+    baixa: () => ({ aba: 'instalar', alvo: '#v016 .passos li', t: 'Baixe o arquivo do seu modelo', p: ['Clique no nome do teclado que você tem. O arquivo vem direto da M-VAVE.'], bts: [['Já baixei', () => vai('arquivo'), 1]] }),
+    arquivo: () => ({ aba: 'instalar', alvo: '#ofsolta', t: 'Escolha o arquivo que você baixou', p: ['Clique aqui e procure na pasta Downloads. O nome termina em .fwsc.'] }),
+    arquivoruim: () => ({ aba: 'instalar', alvo: '#ofsolta', t: 'Esse arquivo não serve', copia: '#ofstatus', p: ['Clique aqui para escolher outro.'], bts: [['Baixar de novo', () => vai('baixa')]] }),
+    v016: () => ({ aba: 'instalar', alvo: '#ofinst', t: 'Arquivo certo! Agora clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.'] }),
+    instala: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Tudo certo com o teclado. Clique aqui', p: ['Vai abrir uma janela com avisos. Leia, marque cada um e confirme.', plano === 'novo' ? 'O teclado recebe 8 timbres prontos. Depois você troca quando quiser.' : 'Vão os timbres que estão montados no site.'] }),
+    outro: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Seu teclado está com outro firmware', p: ['Ele não está com o firmware original. Dá para tentar: clique aqui. Se não completar, volte antes ao V016 da M-VAVE.'] }),
+    continua: () => ({ aba: 'instalar', alvo: '#instalar', t: 'Vamos terminar a instalação', p: ['O teclado parou no meio de uma instalação. Clique aqui e ela continua.'] }),
+    gravando: () => ({ alvo: '#envio', t: 'Estou gravando. Não mexa no cabo!', p: ['Não desligue o teclado e deixe esta aba aberta. Leva alguns minutos, e o teclado reinicia sozinho.'],
+      obs: 'Se o navegador travar, não desligue o teclado: feche o Chrome, abra o site de novo e clique em Instalar. A instalação continua.' }),
+    parou: () => { const e = oficial ? ['instalar', '#ofinst', '#ofstatus'] : plano === 'tim' ? ['timbres', '.passo .enviar', '#inststatus'] : plano === 'ctl' ? ['controlador', '#ctlpanel .enviar', '#inststatus'] : ['instalar', '#instalar', '#inststatus'];
+      return { aba: e[0], alvo: e[1], t: 'Ainda não foi', copia: e[2], p: ['Quando estiver pronto, clique aqui para tentar de novo.'] }; },
+    v016ok: () => ({ aba: 'instalar', alvo: '#instalar', t: 'O V016 está no teclado!', p: ['Espere a tela do teclado voltar. Agora clique aqui para instalar o Stage 37.'] }),
+    pronto: () => (plano === 'novo' ? { t: 'Pronto! Seu teclado está com o Stage 37', p: ['Aperte um pad de cima e toque. Cada pad de cima é um timbre, e os de baixo somam um segundo som.'],
+      bts: [['Ver o manual', () => { fecha(); location.hash = '#manual'; }, 1], ['Escolher outros timbres', () => { plano = 'tim'; vai('t1'); }], ['Fechar', fecha]] }
+      : { t: 'Pronto! Está tudo no teclado', p: [plano === 'ctl' ? 'Aperte PATCH no teclado para entrar no modo controlador, e de novo para sair.' : 'Quando a tela dele voltar, é só escolher o pad e tocar.'],
+        bts: [['Fechar', fecha, 1], ['Fazer outra coisa', () => vai('menu')]] }),
+    confira: () => ({ t: 'Quase lá', copia: oficial ? '#ofstatus' : '#inststatus', p: ['Quando a tela do teclado voltar, eu confiro de novo.'], bts: [['Conferir', () => vai('versao'), 1], ['Fechar', fecha]] }),
+  };
+
+  function copia() {
+    const b = balao.querySelector('.gbts button');
+    const ok = () => { b.textContent = 'Endereço copiado'; }, nao = () => { b.textContent = location.origin + location.pathname; };
+    if (navigator.clipboard) navigator.clipboard.writeText(location.origin + location.pathname).then(ok, nao); else nao();
+  }
+  const par = (txt, cl) => { const p = document.createElement('p'); if (cl) p.className = cl; p.textContent = txt; return p; };
+  function vai(n) {
+    passo = n;
+    if (!balao) {
+      luz = document.createElement('div'); luz.id = 'gluz';
+      balao = document.createElement('div'); balao.id = 'gbalao'; balao.setAttribute('role', 'dialog'); balao.setAttribute('aria-labelledby', 'gtit');
+      document.body.append(luz, balao);
+      quadro = requestAnimationFrame(segue);
+    }
+    const d = PASSOS[n]();
+    const x = document.createElement('button'); x.className = 'gx'; x.textContent = '×'; x.setAttribute('aria-label', 'Fechar o guia'); x.onclick = fecha;
+    const cab = document.createElement('div'); cab.className = 'gcab'; cab.innerHTML = BONECO;
+    const tx = document.createElement('div'); tx.className = 'gtxt'; tx.setAttribute('aria-live', 'polite');
+    const h = document.createElement('h4'); h.id = 'gtit'; h.textContent = d.t; tx.append(h);
+    if (d.copia) { const t = limpo(document.querySelector(d.copia)); if (t) tx.append(par(t, 'galerta')); }
+    d.p.forEach((t) => tx.append(par(t)));
+    if (d.obs) tx.append(par(d.obs, 'gobs'));
+    if (d.bts) {
+      const l = document.createElement('div'); l.className = 'gbts' + (d.lista ? ' lista' : '');
+      d.bts.forEach(([t, f, forte]) => { const b = document.createElement('button'); b.textContent = t; if (forte) b.className = 'forte'; b.onclick = f; l.append(b); });
+      tx.append(l);
+    }
+    const seta = document.createElement('i'); seta.className = 'gponta'; seta.hidden = true;
+    cab.append(tx); balao.replaceChildren(x, cab, seta);
+    aba = d.aba || '';
+    if (aba && (location.hash || '#inicio') !== '#' + aba) location.hash = '#' + aba;
+    if (n === 'volta' || n === 'outroerro') $(n === 'volta' ? 'gvolta' : 'gerro').open = true;
+    if (/^(antigo|mupgrade|baixa|arquivo|arquivoruim|v016)$/.test(n)) $('v016').open = true;
+    alvo = d.alvo || null;
+    setTimeout(rola, 90);
+    const b1 = balao.querySelector('.gbts .forte'); if (b1) b1.focus({ preventScroll: true });
+  }
+  const oAlvo = () => { const e = alvo && document.querySelector(alvo); return e && e.getClientRects().length ? e : null; };
+  /* deixa o alvo e o balao cabendo juntos: o alvo sobe para logo abaixo do topo, e o balao fica embaixo dele */
+  function rola() {
+    const e = oAlvo(); if (!e || getComputedStyle(e).position === 'fixed' || !balao) return;
+    const r = e.getBoundingClientRect(), topo = document.querySelector('.topo').getBoundingClientRect().height;
+    const livre = innerHeight - topo - r.height - balao.offsetHeight;
+    scrollTo({ top: scrollY + r.top - topo - Math.max(18, livre / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function segue() {
+    if (!balao) return;
+    quadro = requestAnimationFrame(segue);
+    const cx = !$('cfm').hidden; luz.style.display = balao.style.display = cx ? 'none' : '';
+    if (cx) return;
+    const e = oAlvo(), seta = balao.querySelector('.gponta'), W = document.documentElement.clientWidth, H = innerHeight, w = balao.offsetWidth, h = balao.offsetHeight;
+    luz.classList.toggle('nada', !e); seta.hidden = !e;
+    if (!e) {
+      Object.assign(luz.style, { left: '50%', top: '50%', width: '0', height: '0' });
+      Object.assign(balao.style, { left: (W - w) / 2 + 'px', top: Math.max(12, (H - h) / 2) + 'px' });
+      return;
+    }
+    const r = e.getBoundingClientRect(), f = 7;
+    Object.assign(luz.style, { left: r.left - f + 'px', top: r.top - f + 'px', width: r.width + 2 * f + 'px', height: r.height + 2 * f + 'px' });
+    if (r.height + h + 150 > H && r.bottom + f + 16 + h > H - 8) {   /* quadro grande: o balao vai para o canto, para nao tapar o que a pessoa precisa ler */
+      seta.hidden = true;
+      Object.assign(balao.style, { left: W - w - 12 + 'px', top: H - h - 12 + 'px' });
+      return;
+    }
+    const embaixo = r.bottom + f + 16 + h <= H - 8 || r.top < h + 30;
+    const topo = embaixo ? Math.min(r.bottom + f + 16, H - h - 8) : r.top - f - 16 - h;
+    const esq = Math.max(12, Math.min(W - w - 12, r.left + Math.min(r.width, 260) / 2 - 60));
+    Object.assign(balao.style, { left: esq + 'px', top: Math.max(8, topo) + 'px' });
+    seta.className = 'gponta ' + (embaixo ? 'cima' : 'baixo');
+    seta.style.left = Math.max(18, Math.min(w - 34, r.left + Math.min(r.width, 260) / 2 - esq - 8)) + 'px';
+  }
+  function fecha() {
+    cancelAnimationFrame(quadro); if (luz) luz.remove(); if (balao) balao.remove();
+    luz = balao = alvo = null; passo = aba = ''; dica(false);
+  }
+  /* dentro da caixa de avisos: o bonequinho explica o que fazer com ela */
+  function dica(sim) {
+    const v = $('gdica'); if (v) v.remove();
+    if (!sim) return;
+    const d = document.createElement('div'); d.id = 'gdica'; d.innerHTML = BONECO;
+    const s = document.createElement('span'); s.textContent = 'Leia cada aviso e marque o quadradinho. Quando marcar todos, o botão verde libera.';
+    d.append(s); $('cfm').querySelector('.cfbox').prepend(d);
+  }
+  new MutationObserver(() => { if (passo) dica(!$('cfm').hidden); }).observe($('cfm'), { attributes: true, attributeFilter: ['hidden'] });
+  /* o arquivo do V016 foi conferido */
+  new MutationObserver(() => {
+    if (!/^arquivo/.test(passo)) return;
+    const t = limpo($('ofstatus'));
+    if (!$('ofinst').disabled) vai('v016');
+    else if (t && !/^(Conferindo|Checking|Escolha|Choose)/.test(t)) vai('arquivoruim');
+  }).observe($('ofinst').closest('.dentro'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
+  /* o que o app.js conta: a versao lida e o andamento do envio */
+  addEventListener('stage37', (ev) => {
+    if (!passo) return;
+    const { que, r } = ev.detail;
+    if (que === 'versao') vai({ nada: 'nada', semmidi: 'semmidi', estranho: 'estranho', antigo: 'antigo', 'ota-mvave': 'presa', 'ota-nosso': 'continua', outro: 'outro', stage: 'stage' }[r] || 'instala');
+    else if (que === 'pad') { if (passo === 't2') vai(falta() ? 'cheio' : 't3'); }
+    else if (que === 'config') { if (passo === 'atuarq') liga(); }
+    else if (que === 'smk') { if (passo === 'c5') vai('c6'); }
+    else if (que === 'mapa') { if (passo === 'c5' || passo === 'c6') vai('c3'); }
+    else if (que === 'oficial') oficial = true;
+    else if (que === 'stage') oficial = false;
+    else if (que === 'gravando') vai('gravando');
+    else if (que === 'fim') setTimeout(() => {
+      if (!passo) return;
+      if (r === 'Pronto' || r === 'Instalado') vai(oficial ? 'v016ok' : 'pronto');
+      else if (r === 'Confira o teclado') vai('confira');
+      else if (!oficial && $('v016').open && $('v016').dataset.precisa) { delete $('v016').dataset.precisa; vai('antigo'); }
+      else vai('parou');
+    }, 0);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && passo && $('cfm').hidden) fecha(); });
+  /* nestes passos o proprio clique da pessoa leva ao seguinte */
+  addEventListener('click', (e) => {
+    if (passo === 't1' && e.target.closest('#dpads') && e.target.tagName !== 'EM') setTimeout(() => { if (passo === 't1') vai('t2'); }, 250);
+    else if (passo === 'c1' && e.target.closest('#dpads, #knobs, #faders, #r_pitch, #r_mod')) setTimeout(() => { if (passo === 'c1') vai('c2'); }, 250);
+  }, true);
+  /* trocou de aba no meio: o guia sai da frente (o convite continua nas abas) */
+  addEventListener('hashchange', () => { if (passo && aba && (location.hash || '#inicio') !== '#' + aba) fecha(); });
+  /* os convites: data-g diz por onde comecar (sem ele, a pergunta inicial) */
+  document.querySelectorAll('.gchama').forEach((c) => { c.insertAdjacentHTML('afterbegin', BONECO);
+    c.querySelector('button').onclick = () => { const g = c.dataset.g; if (g) plano = g[0] === 't' ? 'tim' : 'ctl'; vai(g || 'oi'); }; });
+  window.Guia = { vai, fecha, passo: () => passo };
+})();

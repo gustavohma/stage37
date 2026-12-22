@@ -1,14 +1,15 @@
 # Stage 37
 
-*In English:* Stage 37 is a free, open-source (GPL-3.0) stage-keyboard firmware for the **M-VAVE SMK-37 Pro** (also built for the SMK-37 Elite and the MKE-P37, the same keyboard under other names; those two builds are new and still being tested on real devices): eight sounds on the top pads (acoustic piano, DX piano, electric piano, organ with Leslie, strings, pads, synth leads), a second sound layered from the bottom pads, and a MIDI controller mode on the GLOBE button. You choose the sounds and install over USB on the project page, https://williamteclado.github.io/stage37/ (in Portuguese). Unofficial, not affiliated with M-VAVE.
+*In English:* Stage 37 is a free, open-source (GPL-3.0) stage-keyboard firmware for the **M-VAVE SMK-37 Pro** (also built for the SMK-37 Elite and the MKE-P37, the same keyboard under other names; those two builds are new and still being tested on real devices): up to 16 sounds on the top pads, in two banks (acoustic piano, DX piano, electric piano, organ with Leslie, strings, pads, synth leads), a second sound layered from the bottom pads, and scale, chord, arpeggiator and note repeat, and a MIDI controller mode on the PATCH button. You choose the sounds and install over USB on the project page, https://williamteclado.github.io/stage37/ (in Portuguese). Unofficial, not affiliated with M-VAVE.
 
 ---
 
 Firmware de palco, gratuito e aberto, para o teclado **M-VAVE SMK-37 Pro**. Há também versões para o **SMK-37 Elite** e o **MKE-P37** (o mesmo teclado com outro nome), novas e ainda em teste em aparelho de verdade.
 
-- 8 timbres nos pads de cima: piano acústico, DX, piano elétrico, órgão com Leslie, strings, pads, solos de synth.
+- Até 16 timbres nos pads de cima, em dois bancos (8 já vêm prontos e o segundo banco vem vazio): piano acústico, DX, piano elétrico, órgão com Leslie, strings, pads, solos de synth.
 - Layer nos pads de baixo: um segundo timbre somado ao primeiro, com volume, cutoff, reverb e oitava próprios.
-- Modo controlador (botão GLOBE): o teclado manda MIDI por USB, com nota, CC ou Program Change em cada pad.
+- Escala, acorde com uma tecla, arpejador e NOTE REPEAT.
+- Modo controlador (botão PATCH): o teclado manda MIDI por USB e pelo MIDI OUT, com nota, CC ou Program Change em cada pad.
 - Tudo é montado num site, que também instala o firmware pelo cabo USB.
 
 **Site: https://williamteclado.github.io/stage37/**
@@ -16,15 +17,24 @@ Firmware de palco, gratuito e aberto, para o teclado **M-VAVE SMK-37 Pro**. Há 
 Firmware não oficial, sem ligação com a M-VAVE. Instale por sua conta e faça backup antes; a aba Instalar do site
 mostra como.
 
+## Versão 1.2.0
+
+- Segundo banco de pads, com lugar para mais 8 timbres (KNOB BANK + FADER BANK juntos trocam de banco).
+- SCALE, CHORD, ARP e NOTE REPEAT: um clique liga, outro desliga, segurar 3 segundos abre os ajustes. O Leslie fica no knob 4 e na roda de modulação.
+- GLOBE abre os ajustes com um toque: canais das teclas, pads, knobs, faders, pitch e modulation, pedal e sensibilidade das teclas.
+- Dá para instalar sem o Bluetooth, sem o pendrive ou sem os dois e ganhar memória para timbres.
+- O Bluetooth liga e desliga segurando o botão BT, no modo controlador.
+- No site: conversor de presets do Midi Suite (.smk37) para o modo controlador, um assistente que mostra onde clicar e o timbre UPRIGHT (piano de armário).
+
 ## Versão 1.1
 
-- Knobs com brilho, ataque, release e efeito; com KNOB BANK aceso eles mexem no layer. O release vale para todos os timbres.
+- Knobs com cutoff, ataque, release e efeito; com KNOB BANK aceso eles mexem no layer. O release vale para todos os timbres.
 - Equalizador de grave, médio e agudo nos knobs 5 a 7, com KNOB BANK aceso.
 - Modo controlador novo (botão PATCH): dois bancos, 32 pads, Note, Momentary, Toggle, Program e Custom, canal das teclas, pitch e modulation, sensibilidade das teclas.
 - MIDI OUT além do USB.
 - Pedal de sustain normal ou invertido, ou pedal de expressão.
 - Bateria na tela, FX solta notas presas, controle de fim do som no conversor do site e site em inglês.
-- SMK-37 Pro e Elite: MIDI por Bluetooth no modo controlador (GLOBE + knob 8) e música do pendrive (WAV) tocando junto com os timbres, pelo botão SEQ. O site tem uma aba que converte a música para o pendrive.
+- SMK-37 Pro e Elite: MIDI por Bluetooth no modo controlador e música do pendrive (WAV) tocando junto com os timbres, pelo botão SEQ. O site tem uma aba que converte a música para o pendrive.
 - Banco de fábrica novo: PIANO, DX PIANO, MOOG BASS, PAD LOW, GOSPEL, FULL ORGAN, FLAUTA e MINI LEAD.
 - As teclas vêm de fábrica no modo pesado (knob 6 muda). Os valores dos knobs 5 a 8 ficam 8 segundos na tela, e FADER BANK deixa eles fixos.
 

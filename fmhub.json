@@ -1,5 +1,5 @@
 {
-  "what": "A stage keyboard for the SMK-37 Pro and Elite: eight sounds on the top pads (pianos, organ with Leslie, synth bass, pads, leads), a second sound layered from the bottom pads, a controller mode with Bluetooth MIDI, and backing tracks from a USB flash drive. Pick the sounds and install from its page.",
+  "what": "A stage keyboard for the SMK-37 Pro and Elite: up to 16 sounds on the top pads, in two banks (pianos, organ with Leslie, synth bass, pads, leads), a second sound layered from the bottom pads, scale, one-key chords, arpeggiator and note repeat, a controller mode with Bluetooth MIDI, and backing tracks from a USB flash drive. Pick the sounds and install from its page.",
   "author": "William Teclado",
   "kinds": [
     "synth"
@@ -13,7 +13,7 @@
   "cheat": "https://williamteclado.github.io/stage37/#manual",
   "image": "docs/card.png",
   "color": "#39E75F",
-  "sounds": "licensed: Salamander Grand Piano by Alexander Holm, CC BY 3.0 (acoustic piano); GeneralUser GS by S. Christian Collins, GeneralUser GS licence v2.0 (string ensemble). Everything else is synthesised.",
+  "sounds": "licensed: Salamander Grand Piano by Alexander Holm, CC BY 3.0 (acoustic piano); VCSL by Versilian Studios, CC0 1.0 (upright piano); GeneralUser GS by S. Christian Collins, GeneralUser GS licence v2.0 (string ensemble). Everything else is synthesised.",
   "smk37": {
     "install": "https://williamteclado.github.io/stage37/#instalar"
   },

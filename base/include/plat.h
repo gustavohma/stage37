@@ -167,6 +167,7 @@ int plat_battery_raw(void);            /* the SMK-37's battery divider (mux C 7)
 int plat_pedal_raw(void);              /* the PEDAL jack: the raw reading 0..1023 (polarity is the pedal's), -1 none */
 uint32_t plat_pad_hits(void);          /* SMK_PADS_OWN: pad presses since the last call, bit p = pad p */
 uint32_t plat_pads_held(void);         /* pads held, bit p = pad p (any layout) */
+int32_t plat_k5(int on);               /* Stage 37: K5 as a plain encoder while on (its detents since the last call; plat_master stays) */
 int plat_fader(int i);                 /* fader 0..3: 0..127, -1 while the readings settle */
 int plat_wheels(int32_t *pitch, int32_t *modw);   /* 1 = new values: pitch -127..127 (0 at rest), mod 0..127 */
 void plat_pad_rgb(int pad, uint8_t r, uint8_t g, uint8_t b);   /* pad p's light (with plat_pad_lights(1)) */

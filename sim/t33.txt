@@ -1,0 +1,43 @@
+# banco 2 vazio (o que vem de fabrica): o gesto so avisa que ele existe
+wait 500
+press KNOB_BANK
+press FADER_BANK
+wait 80
+expect tbank 0
+shot v1.png
+release KNOB_BANK
+release FADER_BANK
+wait 80
+expect tbank 0
+expect edit 0
+tappad 1
+wait 80
+expect main 1
+# sozinhos, os dois botoes continuam como eram (agora ao soltar)
+tap KNOB_BANK
+wait 80
+expect edit 1
+tap KNOB_BANK
+wait 80
+expect edit 0
+tap FADER_BANK
+wait 80
+expect fix58 1
+tap FADER_BANK
+wait 80
+expect fix58 0
+# no controlador, o mesmo gesto continua trocando o banco dos pads do mapa
+tap HOME
+wait 200
+press KNOB_BANK
+press FADER_BANK
+wait 80
+release KNOB_BANK
+release FADER_BANK
+wait 80
+expect pbank 1
+expect tbank 0
+tap HOME
+wait 200
+expect tbank 0
+expect main 1

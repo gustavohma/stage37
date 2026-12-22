@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A pagina: os 8 pads, a biblioteca, a importacao e o teclado para tocar. */
+/* A pagina: os 16 pads (2 bancos de 8; o 2 comeca vazio), a biblioteca, a importacao e o teclado para tocar. */
 (function () {
   'use strict';
   const B = window.Banco, M = window.Motor, $ = (id) => document.getElementById(id);
@@ -7,24 +7,34 @@
    * Pro, Elite e MKE-P37 sao a mesma placa com nomes diferentes. (O FM-1 e outra placa; o porte dele esta guardado,
    * fora do site, ate ser redesenhado.) */
   const MODELOS = {
-    pro: { nome: 'SMK-37 Pro', curto: 'SMK-37', prod: 'SMK-37 Pro_490101', dir: '', board: 'smk37', max: B.BANK_MAX },
-    elite: { nome: 'SMK-37 Elite', curto: 'SMK-37', prod: 'SMK-37 Elite_490101', dir: 'elite/', board: 'smk37', max: B.BANK_MAX },
+    pro: { nome: 'SMK-37 Pro', curto: 'SMK-37', prod: 'SMK-37 Pro_490101', dir: '', board: 'smk37', max: B.BANK_MAX, tira: 1 },
+    elite: { nome: 'SMK-37 Elite', curto: 'SMK-37', prod: 'SMK-37 Elite_490101', dir: 'elite/', board: 'smk37', max: B.BANK_MAX, tira: 1 },
     mke: { nome: 'MKE-P37', curto: 'MKE-P37', prod: 'MKE-P37_490101', dir: 'mke/', board: 'smk37', max: B.BANK_MAX_MKE },
   };
   let modelo = 'pro';
   try { const m = localStorage.getItem('stage37.modelo'); if (MODELOS[m]) modelo = m; } catch (e) { /* sem memoria: fica o Pro */ }
-  const MD = () => MODELOS[modelo], bmax = () => MD().max;
+  /* o Bluetooth e o pendrive ocupam o lugar de timbres: quem precisa de mais espaco pode instalar sem um deles, ou sem os
+   * dois (tira: o modelo tem essas versoes). O site so fala nisso quando os timbres nao cabem */
+  const sem = { bt: false, pen: false };
+  const semPasta = (s) => (!MD().tira ? '' : s.bt && s.pen ? 'sem-os-dois' : s.bt ? 'sem-bt' : s.pen ? 'sem-pen' : '');
+  const maxDe = (s) => B.BANK_MAX_SEM[semPasta(s)] || MD().max;
+  const semNomeDe = (s) => ({ 'sem-os-dois': 'sem o Bluetooth e sem o pendrive', 'sem-bt': 'sem o Bluetooth', 'sem-pen': 'sem o pendrive' })[semPasta(s)] || '';
+  const MD = () => MODELOS[modelo], bmax = () => maxDe(sem);
   const piano = window.PIANO_B64 ? Uint8Array.from(atob(window.PIANO_B64), (c) => c.charCodeAt(0)) : null;
   const leve = window.PIANO_LEVE_B64 ? Uint8Array.from(atob(window.PIANO_LEVE_B64), (c) => c.charCodeAt(0)) : null;
   const lib = B.library(piano, window.PALCO_FMINI, leve);
   for (const e of window.PALCO_EXTRAS || [])     /* timbres gravados, ja convertidos (GeneralUser GS) */
     lib.push({ id: e.name, cat: e.cat, name: e.name, sub: e.sub, type: B.T.SAMPLE, icon: e.icon, fx: e.fx, data: Uint8Array.from(atob(e.b64), (c) => c.charCodeAt(0)) });
-  const pads = B.PADRAO.map((n) => lib.find((t) => t.name === n) || null);
+  const NP = 16;                                      /* pads 1 a 8: banco 1; 9 a 16: banco 2, que vem vazio (a pessoa enche se quiser) */
+  { const k = lib.findIndex((t) => t.name === 'PIANO LEVE') + 1 || 1;   /* os outros pianos, no mesmo motor do PIANO (pianos.js, feito por app/tools/medir_pianos.py) */
+    lib.splice(k, 0, ...(window.PALCO_PIANOS || []).map((e) => ({ id: e.name, cat: 'Pianos', name: e.name, sub: e.sub, type: B.T.PIANO, icon: 0, fx: B.FX.WIDTH, data: Uint8Array.from(atob(e.b64), (c) => c.charCodeAt(0)) }))); }
+  const pads = Array.from({ length: NP }, (_, i) => lib.find((t) => t.name === B.PADRAO[i]) || null);
+  const selB = [0, 8];                                /* o ultimo pad escolhido de cada banco: a aba volta para ele */
   const FXN = ['Sem efeito', 'Chorus', 'Tremolo', 'Leslie', 'Abertura do estéreo', 'Ambiência', 'Shimmer'], FXD = [50, 45, 35, 0, 50, 60, 60];
   let sel = 0, cam = -1, ouvindo = null, sf2 = null, sf2nome = '', volP = 85, wPitch = 0, wMod = 0, ia = 0, ic = -1, noMotor = null, modoCtl = false, catAberta = null;
   let ctl = B.ctlPadrao();
   let cb = { k: 0, f: 0, p: 0 }, cs = { g: 'pads', i: 0 };   /* controlador: o banco que o desenho mostra e o controle escolhido */
-  const cores = [0, 0, 0, 0, 0, 0, 0, 0];             /* a cor da luz de cada pad de timbre (B.CORES) */
+  const cores = Array(NP).fill(0);             /* a cor da luz de cada pad de timbre (B.CORES) */
   /* o Rhodes e o orgao trazem a sua peca do motor: o primeiro de cada um paga por ela, os outros nao */
   const custo = (t) => { const pr = pads.find((p) => p && p.type === t.type); return t.data.length + (B.MOTOR[t.type] && (!pr || pr === t) ? B.MOTOR[t.type] : 0); };
   const kb = (t) => { const n = custo(t); return n < 1024 ? 'menos de 1 KB' : (n / 1024 < 10 ? (n / 1024).toFixed(1) : Math.round(n / 1024)) + ' KB'; };
@@ -48,9 +58,9 @@
     if (c) $('c_rev2').value = c.rev >= 0 ? c.rev : 30;
     $('l_tone2').style.display = c ? '' : 'none';
     $('l_rel').style.display = a.type === B.T.PIANO || (c && c.type === B.T.PIANO) ? '' : 'none';
-    /* o motor recebe os 8 pads de uma vez; trocar de timbre ou de layer so muda as partes, e as notas que estao soando nao cortam.
+    /* o motor recebe todos os pads de uma vez; trocar de timbre ou de layer so muda as partes, e as notas que estao soando nao cortam.
      * So recarrega (e ai corta) quando o conteudo dos pads muda ou ao ouvir um timbre da biblioteca. */
-    const lista = ouvindo ? [a, null, null, null, null, null, null, null] : pads.slice();
+    const lista = ouvindo ? [a, ...Array(NP - 1).fill(null)] : pads.slice();
     ia = ouvindo ? 0 : sel; ic = c ? cam : -1;
     const cmds = [['part', 0, ia], ['part', 1, c ? ic : 255], ['fx', ia, FXD[a.fx] / 100], ['tone', ia, 0.5], ['level', 0, Math.pow(volP / 100, 2)], ['level', 1, Math.pow($('c_cam').value / 100, 2)],
       ['release', $('c_rel').value / 100], ['reverb2', 0, $('c_rev').value / 100], ['reverb2', 1, $('c_rev2').value / 100], ['leslie', +$('c_les').value], ['eq', 0, eqv[0]], ['eq', 1, eqv[1]], ['eq', 2, eqv[2]]];
@@ -58,6 +68,47 @@
     if (!M.node) noMotor = null;                 /* som desligado: nada chegou ao motor */
     if (noMotor && lista.every((t, i) => t === noMotor[i])) cmds.forEach((m) => M.send(...m));
     else { noMotor = M.node ? lista : null; M.bank(B.buildBank(lista), cmds.concat([['oct', 0, +$('c_oct').value], ['oct', 1, +$('c_oct').value]])); }
+  }
+  /* a caixa que so aparece quando os timbres nao cabem (ou quando ja vai sem alguma funcao): quanto falta e o que da para tirar */
+  function espaco(cx, n, extra) {
+    const kbs = (x) => Math.ceil(x / 1024), falta = n - bmax(), tirou = !!semPasta(sem);
+    cx.innerHTML = '';
+    cx.hidden = falta <= 0 && (!tirou || !!extra);
+    if (cx.hidden) return;
+    const p = (t, c) => { const e = document.createElement('p'); if (c) e.className = c; e.textContent = t; cx.appendChild(e); return e; };
+    const l = document.createElement('div');
+    l.className = 'linha';
+    const botao = (t, s) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { Object.assign(sem, s); tudo(); }; l.appendChild(b); };
+    cx.className = 'espaco' + (falta > 0 ? ' falta' : '');
+    if (falta > 0) {
+      p(`Faltam ${kbs(falta)} KB para caber.`, 'tit');
+      const cabem = MD().tira ? [{ bt: sem.bt, pen: true }, { bt: true, pen: sem.pen }, { bt: true, pen: true }]
+        .filter((s, i, a) => semPasta(s) !== semPasta(sem) && a.findIndex((z) => semPasta(z) === semPasta(s)) === i && n <= maxDe(s)) : [];
+      if (extra && !cabem.length) { cx.hidden = true; return; }      /* na conversao, a linha da memoria ja diz o que fazer */
+      if (cabem.length) {
+        p('Tire ou diminua um timbre. Ou, se você não usa alguma destas funções, instale sem ela e abra espaço:');
+        /* sem os dois so entra na conversa quando um so nao basta */
+        (cabem.length > 1 ? cabem.filter((s) => !(s.bt && s.pen)) : cabem).forEach((s) => botao(`Instalar ${semNomeDe(s)} (abre ${Math.round((maxDe(s) - bmax()) / 1024)} KB)`, s));
+        cx.appendChild(l);
+        p('Mudou de ideia depois? É só escolher de novo aqui e enviar outra vez.', 'peq');
+      } else {
+        p(MD().tira && !(sem.bt && sem.pen) ? 'Nem tirando o Bluetooth e o pendrive cabe: tire ou diminua um timbre.' : 'Tire ou diminua um timbre.');
+      }
+    } else {
+      p(`Seu firmware vai ${semNomeDe(sem)}, para caberem mais timbres.`, 'tit');
+    }
+    if (tirou && !extra) {                       /* o caminho de volta */
+      const v = document.createElement('div'), volta = [];
+      v.className = 'linha';
+      if (sem.bt) volta.push(['o Bluetooth', { bt: false, pen: sem.pen }]);
+      if (sem.pen) volta.push(['o pendrive', { bt: sem.bt, pen: false }]);
+      volta.forEach(([o, s]) => {
+        const f = n - maxDe(s);
+        if (f <= 0) { const b = document.createElement('button'); b.textContent = `Pôr ${o} de volta`; b.onclick = () => { Object.assign(sem, s); tudo(); }; v.appendChild(b); }
+        else p(`Para ter ${o} de volta, libere ${kbs(f)} KB.`, 'peq');
+      });
+      if (v.children.length) cx.appendChild(v);
+    }
   }
   function desenha() {
     const P = $('pads');
@@ -78,8 +129,10 @@
     const n = B.sizeOf(pads), pc = n / bmax() * 100;
     $('uso').style.width = Math.min(100, pc) + '%';
     $('uso').className = pc > 100 ? 'cheio' : '';
-    $('usotxt').textContent = `Espaço usado: ${Math.round(n / 1024)} de ${Math.round(bmax() / 1024)} KB` + (pc > 100 ? ' — não cabe, tire ou diminua um timbre' : '') + (pads.some((p) => p && p.type === 2) ? ' · Rhodes: 150 KB, uma vez só' : '') + (pads.some((p) => p && p.type === 4) ? ' · órgão com Leslie: 65 KB, uma vez só' : '');
+    $('usotxt').textContent = `Espaço usado: ${Math.round(n / 1024)} de ${Math.round(bmax() / 1024)} KB` + (pc > 100 ? ' — não cabe' : '') + (pads.some((p) => p && p.type === 2) ? ' · Rhodes: 150 KB, uma vez só' : '') + (pads.some((p) => p && p.type === 4) ? ' · órgão com Leslie: 65 KB, uma vez só' : '');
     $('baixar').disabled = pc > 100;
+    espaco($('espaco'), n);
+    document.querySelectorAll('.semaviso').forEach((x) => { const s = semNomeDe(sem); x.textContent = s ? `O firmware vai ${s}, como você escolheu na aba Timbres.` : ''; x.hidden = !s; });
     if (typeof medeSf2 === 'function') medeSf2();
     if (typeof smk === 'function') smk();
     const C = $('camada');
@@ -110,7 +163,7 @@
         const bt = document.createElement('div'), p = document.createElement('button');
         bt.className = 'bt';
         p.className = 'mini'; p.textContent = `Pôr no pad ${sel + 1}`;
-        p.onclick = () => { pads[sel] = t; ouvindo = null; tudo(); msg(`${t.name} está no pad ${sel + 1}`); };
+        p.onclick = () => { pads[sel] = t; ouvindo = null; tudo(); msg(`${t.name} está no pad ${sel + 1}`); avisa('pad'); };
         bt.append(p);
         d.appendChild(bt);
         g.appendChild(d);
@@ -119,6 +172,7 @@
     }
   }
   function tudo() { desenha(); carregar(); controles(); }
+  $('bancos').querySelectorAll('button').forEach((b) => { b.onclick = () => { if (+b.dataset.b === sel >> 3) return; sel = selB[+b.dataset.b]; ouvindo = null; tudo(); }; });
   async function ligar() {
     await M.start();
     estado();
@@ -202,11 +256,11 @@
   }
 
   /* ---------------------------------------------------------------- o SMK-37 desenhado */
-  /* mesmos comandos do firmware (app.c): pads de cima = timbre, de baixo = camada. Knobs no banco A: brilho, ataque, release e
+  /* mesmos comandos do firmware (app.c): pads de cima = timbre, de baixo = camada. Knobs no banco A: cutoff, ataque, release e
    * efeito do timbre, sala, velocity, tom, master; no banco B (KNOB BANK aceso): os quatro da camada, grave, medio, agudo, master.
    * Aqui so mexem os que a pagina consegue tocar (os outros ficam apagados, com o nome); o equalizador do site e so para ouvir. */
-  const KNA = [['c_tone', 'Brilho'], [null, 'Ataque'], ['c_rel', 'Release'], ['c_fx', 'Efeito'], [null, 'Sala'], [null, 'Velocity'], [null, 'Tom'], [null, 'Master']];
-  const KNB = [['c_tone2', 'Brilho'], [null, 'Ataque'], [null, 'Release'], [null, 'Efeito'], ['eq0', 'Grave'], ['eq1', 'Médio'], ['eq2', 'Agudo'], [null, 'Master']];
+  const KNA = [['c_tone', 'Cutoff'], [null, 'Ataque'], ['c_rel', 'Release'], ['c_fx', 'Efeito'], [null, 'Sala'], [null, 'Velocity'], [null, 'Tom'], [null, 'Master']];
+  const KNB = [['c_tone2', 'Cutoff'], [null, 'Ataque'], [null, 'Release'], [null, 'Efeito'], ['eq0', 'Grave'], ['eq1', 'Médio'], ['eq2', 'Agudo'], [null, 'Master']];
   let kbB = false;
   const eqv = [0, 0, 0];
   const KN = () => (kbB ? KNB : KNA);
@@ -222,6 +276,18 @@
   };
   const FD = [[null, 'Vol. 1'], ['c_cam', 'Vol. layer'], ['c_rev', 'Rev. 1'], ['c_rev2', 'Rev. layer']];
   const BT = ['ARP', 'NOTE REPEAT', 'SCALE', 'CHORD', 'GLOBE', 'BT', 'PATCH', 'PARA', 'FX', 'SEQ', 'SEQ PLAY', 'SEQ REC'];
+  /* o que cada um faz no teclado de verdade (o desenho so explica; o manual conta o resto) */
+  const BTAJ = {
+    0: 'No teclado, ARP liga e desliga o arpejador. Segurar 3 segundos abre os ajustes.',
+    1: 'No teclado, NOTE REPEAT liga e desliga a repetição das notas que você segura. Segurar 3 segundos abre os ajustes.',
+    2: 'No teclado, SCALE liga e desliga a escala. Segurar 3 segundos abre os ajustes.',
+    3: 'No teclado, CHORD liga e desliga o acorde com uma tecla só. Segurar 3 segundos abre os ajustes.',
+    4: 'No teclado, GLOBE abre os ajustes de canais MIDI, pedal e sensibilidade das teclas. Apertar de novo sai.',
+    5: 'No SMK-37 Pro e Elite, segurar BT por 1 segundo liga e desliga o Bluetooth, no modo controlador.',
+    8: 'FX solta todas as notas presas, nos 16 canais (pânico).',
+    9: 'No SMK-37 Pro e Elite, SEQ abre e fecha a tela do pendrive.',
+    10: 'No SMK-37 Pro e Elite, SEQ PLAY toca e para a música do pendrive.',
+  };
   const val = (id) => (id ? +$(id).value : volP) / 100;
   const poe = (id, v) => {
     v = Math.round(Math.max(0, Math.min(1, v)) * 100);
@@ -247,23 +313,22 @@
       const [id, nome] = KN()[i];
       k.lastChild.textContent = !kbB && i === 3 && a && a.fx > 0 ? FXN[a.fx].split(' ')[0] : nome;
       k.classList.toggle('morto', !id || !age[i]);
-      k.title = !kbB && i < 4 ? 'Do timbre (banco A)' : kbB && i < 4 ? 'Da camada (banco B)' : '';
+      k.title = !kbB && i < 4 ? 'Do timbre (banco A)' : kbB && i < 4 ? 'Do layer (banco B)' : '';
       if (id) k.firstChild.style.transform = `rotate(${kget(i) * 270 - 135}deg)`;
     });
     const kb = document.querySelectorAll('#botoes2 button')[0];
     if (kb) kb.classList.toggle('on', kbB);
     document.querySelectorAll('#faders .fd').forEach((f, i) => { f.querySelector('i').style.top = (100 - val(FD[i][0]) * 100) + '%'; });
-    const b = document.querySelectorAll('#botoes button')[1];
-    if (b) b.classList.toggle('on', $('c_les').value === '1');
   }
   function smk() {
     const D = $('dpads');
     if (!D.children.length) {                        /* monta uma vez */
       for (let i = 0; i < 16; i++) {
-        const d = document.createElement('div'), s = i & 7;
+        const d = document.createElement('div');
         d.className = 'dp' + (i < 8 ? '' : ' baixo');
         d.onclick = (e) => {
           if (modoCtl) { escolhe('pads', cb.p * 16 + i); return; }
+          const s = (i & 7) + (sel & 8);            /* o desenho mostra o banco do pad escolhido */
           if (e.target.tagName === 'EM') { pads[s] = null; if (cam === s) cam = -1; tudo(); return; }
           if (i < 8) { sel = s; if (cam === s) cam = -1; ouvindo = null; tudo(); } else if (pads[s] && s !== sel) { cam = cam === s ? -1 : s; ouvindo = null; tudo(); } else if (s === sel) msg('O layer precisa ser um timbre diferente do principal.');
         };
@@ -289,10 +354,8 @@
         const b = document.createElement('button');
         b.textContent = n;
         b.onclick = () => {
-          if (i === 1) { $('c_les').value = $('c_les').value === '1' ? '0' : '1'; $('c_les').dispatchEvent(new Event('change')); controles(); msg('Leslie do órgão: ' + ($('c_les').value === '1' ? 'rápido' : 'lento')); }
-          else if (i === 6) { location.hash = modoCtl ? '#timbres' : '#controlador'; }   /* PATCH: a aba troca o modo, como no teclado */
-          else if (i === 4) msg('No teclado, segure GLOBE para os ajustes: K2 canal das teclas (ou as teclas 1 a 16), K4 sensibilidade das teclas (velocity) e K7 pedal.', 6000);
-          else if (i === 8) msg('FX solta todas as notas presas, nos 16 canais (pânico).');
+          if (i === 6) { location.hash = modoCtl ? '#timbres' : '#controlador'; }   /* PATCH: a aba troca o modo, como no teclado */
+          else if (BTAJ[i]) msg(BTAJ[i], 6000);
           else msg('Este botão ainda não tem função no firmware.');
         };
         $('botoes').appendChild(b);
@@ -307,8 +370,8 @@
             smk();
           } else if (i >= 2) msg('No teclado, segurar as duas setas por 3 segundos volta o timbre ao de fábrica.', 5000);
           else if (modoCtl) { if (i === 0) cb.k ^= 1; else cb.f ^= 1; smk(); painelCtl(); }
-          else if (i === 0) { kbB = !kbB; controles(); msg(kbB ? 'Banco B: knobs 1 a 4 na camada; 5, 6 e 7 são o equalizador (grave, médio e agudo).' : 'Banco A: knobs 1 a 4 no timbre; 5 a 8 sala, velocity, tom e master.', 5000); }
-          else msg('No teclado, o FADER BANK escolhe quais knobs ficam na tela: 1 a 4 ou 5 a 8. No modo controlador, troca os faders 1 a 4 pelos 5 a 8.', 6000);
+          else if (i === 0) { kbB = !kbB; controles(); msg(kbB ? 'Banco B: knobs 1 a 4 no layer; 5, 6 e 7 são o equalizador (grave, médio e agudo).' : 'Banco A: knobs 1 a 4 no timbre; 5 a 8 sala, velocity, tom e master.', 5000); }
+          else msg('No teclado, o FADER BANK escolhe quais knobs ficam na tela: 1 a 4 ou 5 a 8. Junto com o KNOB BANK, troca o banco dos pads.', 6000);
         };
         $('botoes2').appendChild(b);
       });
@@ -348,12 +411,14 @@
     document.querySelectorAll('#botoes2 button').forEach((b, i) => { if (i < 2) b.classList.remove('on'); });
     $('r_pitch').classList.remove('sel'); $('r_mod').classList.remove('sel'); $('r_pitch').title = $('r_mod').title = '';
     [...D.children].forEach((d, i) => {
-      const s = i & 7, t = pads[s], top = i < 8;
+      const s = (i & 7) + (sel & 8), t = pads[s], top = i < 8;
       d.className = 'dp' + (top ? '' : ' baixo') + (t ? ' tem' : '') + (!ouvindo && (top ? sel === s : cam === s && cam !== sel) ? ' on' : '');
       d.style.boxShadow = t ? 'inset 0 -5px 0 ' + B.CORES[cores[s]][1] + (d.className.includes(' on') ? ', 0 0 14px ' + B.CORES[cores[s]][1] : '') : '';
       d.innerHTML = `${s + 1}<small>${top ? (t ? t.name : 'livre') : (t ? 'layer' : '')}</small>` + (top && t ? `<small>${custo(t) < 1024 ? '< 1 KB' : kb(t)}</small><em title="Tirar do pad">×</em>` : '');
       d.title = top ? 'Timbre do pad ' + (s + 1) : 'Layer: soma este timbre ao principal';
     });
+    selB[sel >> 3] = sel;
+    $('bancos').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', +b.dataset.b === sel >> 3); });
     $('corpad').innerHTML = pads[sel] ? `<span class="sub">Cor da luz do pad ${sel + 1}:</span>` + B.CORES.map((k, j) => `<button class="cor${cores[sel] === j ? ' on' : ''}" data-c="${j}" title="${k[0]}" style="background:${k[1]}"></button>`).join('') : '';
     const a = ouvindo || pads[sel], c = !ouvindo && cam >= 0 && cam !== sel ? pads[cam] : null;
     $('visor').innerHTML = `<b>STAGE 37</b><strong>${a ? a.name : 'livre'}</strong><span>${ouvindo ? 'da biblioteca · toque nas teclas' : 'pad ' + (sel + 1) + (a ? ' · ' + B.TIPO[a.type] : '')}</span>` +
@@ -432,7 +497,7 @@
     }
   });
   $('corpad').onclick = (e) => { const b = e.target.closest('button.cor'); if (b) { cores[sel] = +b.dataset.c; smk(); } };
-  $('ctlpad').onclick = () => { ctl = B.ctlPadrao(); painelCtl(); smk(); msg('Mapa do controlador de volta ao padrão.'); };
+  $('ctlpad').onclick = () => { ctl = B.ctlPadrao(); painelCtl(); smk(); msg('Mapa inicial do site de volta na tela. O teclado só muda quando você enviar.', 5000); };
 
   /* ---------------------------------------------------------------- importar */
   const novo = (t) => { lib.push(t); catAberta = t.cat; return t; };   /* o que chega de fora ja aparece aberto */
@@ -473,6 +538,7 @@
     $('sf2novo').className = cheio ? 'cheio' : '';
     $('sf2mem').innerHTML = `Memória do teclado: ${Math.round(tot / 1024)} KB · seus pads usam ${Math.round(usado / 1024)} KB · este timbre ${novoKb} KB · ` +
       (cheio ? `<b style="color:var(--alerta)">passa ${Math.round(-sobra / 1024)} KB: diminua o tamanho ou tire um timbre de um pad</b>` : `<b>sobram ${Math.round(sobra / 1024)} KB</b>`);
+    espaco($('sf2espaco'), usado + novoKb * 1024, true);
     document.querySelectorAll('#sf2tam button').forEach((b) => b.classList.toggle('on', +b.dataset.kb === novoKb));
   }
   $('sf2kb').oninput = medeSf2;
@@ -530,12 +596,12 @@
   $('c_les').onchange = (e) => M.send('leslie', +e.target.value);
   /* o pacote de instalacao: a variante do firmware que os timbres pedem (com ou sem a peca do Rhodes e a do orgao)
    * e o banco colado depois dela; fwpkg.js monta no mesmo formato da fm1-base */
-  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1120'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
+  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1148'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
   const variante = () => { const r = pads.some((t) => t && t.type === B.T.RHODES), o = pads.some((t) => t && t.type === B.T.ORGAN); return r && o ? 'completo' : r ? 'sem-orgao' : o ? 'sem-rhodes' : 'basico'; };
   async function pacote() {
     const v = variante();
-    const md = MD();
-    const [fw, ota, uboot, cfgTool, eq] = await Promise.all([md.dir + v + '.bin', md.dir + 'ota.bin', 'uboot.boot', 'cfg_tool.bin', 'eq_cfg_hw.bin'].map(pega));
+    const md = MD(), op = semPasta(sem);
+    const [fw, ota, uboot, cfgTool, eq] = await Promise.all([md.dir + (op ? op + '/' : '') + v + '.bin', md.dir + 'ota.bin', 'uboot.boot', 'cfg_tool.bin', 'eq_cfg_hw.bin'].map(pega));
     return { v, md, pkg: FwPkg.build(fw, B.buildBank(pads, ctl, cores), ota, { uboot, cfgTool, eq }, md.prod, md.board) };
   }
   /* instalar pelo navegador: o mesmo pacote, mandado ao teclado pelo protocolo de atualizacao por USB-MIDI da
@@ -552,10 +618,12 @@
     noreturn: 'A gravação terminou, mas o teclado não voltou sozinho. Desligue e ligue o teclado.',
     badreq: 'O teclado pediu um pedaço que não existe no arquivo. Nada mais foi escrito; tente de novo.',
   };
+  /* conta para o guia da primeira instalacao (guia.js) o que aconteceu */
+  const avisa = (que, r) => window.dispatchEvent(new CustomEvent('stage37', { detail: { que, r } }));
   const trava = (x) => { document.querySelectorAll('#instalar, .enviar, #ofinst, .verteclado').forEach((b) => { b.disabled = x || (b.id === 'ofinst' && !ofPkg); }); };
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   async function acessoMidi(diz) {
-    if (!navigator.requestMIDIAccess) { diz('Este navegador não fala com o teclado. Use o Chrome ou o Edge, no computador ou no Android. No iPhone, use a opção B em um computador.'); return null; }
+    if (!navigator.requestMIDIAccess) { diz('Este navegador não fala com o teclado. Use o Chrome ou o Edge, no computador ou no Android. No iPhone e no iPad não funciona.'); return null; }
     try { return await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { diz('O navegador não deixou usar MIDI. No Google Chrome, clique no ícone ao lado do endereço do site, deixe “Dispositivos MIDI” em Permitir e clique de novo.'); return null; }
   }
   const novoUp = async (midi) => { const { Updater } = await import('./fm1ota.js?v=1300'); return new Updater(midi); };
@@ -594,7 +662,8 @@
     const diz = (t, c) => document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = t; x.className = 'vteclado ' + (c || ''); });
     if (ocupado) return;
     const midi = await acessoMidi((t) => diz(t, 'ruim'));
-    if (!midi) return;
+    if (!midi) { avisa('versao', 'semmidi'); return; }
+    let achei = 'nada';
     ocupado = true; trava(true); diz('Procurando o teclado…');
     try {
       const visto = await (await novoUp(midi)).find(() => true);
@@ -602,12 +671,13 @@
       else {
         visto.link.close();
         const s = situacao(visto.id), [c, t] = SIT[s.tipo](s);
+        achei = s.tipo;
         diz(t, c);
         if (s.k && s.k !== modelo) poeModelo(s.k);
         if (s.tipo === 'antigo') $('v016').open = true;
       }
     } catch (e) { diz('Não consegui falar com o teclado: ' + (e && e.message), 'ruim'); }
-    ocupado = false; trava(false);
+    ocupado = false; trava(false); avisa('versao', achei);
   }
   document.querySelectorAll('.verteclado').forEach((b) => { b.onclick = verTeclado; });
   /* a caixa de confirmacao: a pessoa marca cada aviso antes de o botao liberar -> true (instalar) ou false */
@@ -638,11 +708,11 @@
   const AVISOS = [
     ['Meu teclado está com o firmware original V016 da M-VAVE', '(ou já está com o Stage 37). Com versão mais antiga, V013 ou V015, a instalação trava no meio.'],
     ['Sei que o Stage 37 não é oficial.', 'Não tem ligação com a M-VAVE, é um projeto gratuito e aberto, e eu instalo por minha conta.'],
-    ['Sei que o firmware do teclado será trocado.', 'O que ele guardou (ajustes, sons gravados nele) é substituído, e por este caminho não há backup. Quem quer backup usa a opção B, com o M-Flasher.'],
+    ['Sei que o firmware do teclado será trocado.', 'O que ele guardou (ajustes, sons gravados nele) é substituído, e por este caminho não há backup. Quem quer backup usa o M-Flasher (veja “Instalar com backup, pelo M-Flasher”, nesta aba).'],
     ['Não vou mexer no cabo USB nem desligar o teclado', 'até aparecer “Pronto”, e vou deixar esta aba aberta e o computador acordado. Se parar no meio, ligo o cabo de novo e clico em Instalar outra vez: ela continua.'],
   ];
   /* o titulo da caixinha flutuante: Enviando enquanto grava; no fim, Pronto, Instalado, Nada foi enviado ou A instalacao parou */
-  const titulo = (t) => { const b = $('envio').querySelector('b'); if (b) b.textContent = t; };
+  const titulo = (t) => { const b = $('envio').querySelector('b'); if (b) b.textContent = t; if (t !== 'Enviando para o teclado') avisa('fim', t); };
   /* a barra e o texto de uma instalacao, na aba e na caixinha flutuante */
   const mostra = (idTxt, idBarra) => ({
     st: (t) => { $(idTxt).textContent = t; $('enviotxt').textContent = t; $('envio').classList.add('on'); },
@@ -658,9 +728,10 @@
   async function instalar() {
     const { st, barra } = mostra('inststatus', 'instbar');
     if (ocupado) return;
+    avisa('stage');
     titulo('Enviando para o teclado');
     if (!pads.some(Boolean)) { st('Ponha pelo menos um timbre em um pad, na aba Timbres.'); titulo('Nada foi enviado'); return; }
-    if (B.sizeOf(pads) > bmax()) { st('Não cabe no teclado: tire ou diminua um timbre na aba Timbres.'); titulo('Nada foi enviado'); return; }
+    if (B.sizeOf(pads) > bmax()) { st('Não cabe no teclado: veja na aba Timbres o que dá para fazer.'); titulo('Nada foi enviado'); return; }
     const midi = await acessoMidi(st);
     if (!midi) { titulo('Nada foi enviado'); return; }
     ocupado = true; trava(true); barra(0);
@@ -676,11 +747,11 @@
       if (s.tipo === 'antigo' || s.tipo === 'ota-mvave') {             /* nada e enviado: o V016 vem antes */
         const [c, t] = SIT[s.tipo](s);
         document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = t; x.className = 'vteclado ' + c; });
-        $('v016').open = true;
+        $('v016').open = true; $('v016').dataset.precisa = 1;
         sai(t + ' Nada foi enviado.'); return;
       }
       if (s.k !== modelo) { poeModelo(s.k); st('Achei um ' + s.nome + ' ligado: vou enviar a versão dele.'); await espera(1500); }
-      if (B.sizeOf(pads) > bmax()) { sai('Estes timbres não cabem no ' + MD().nome + ': tire ou diminua um timbre na aba Timbres e envie de novo.'); return; }
+      if (B.sizeOf(pads) > bmax()) { sai('Estes timbres não cabem no ' + MD().nome + ': veja na aba Timbres o que dá para fazer e envie de novo.'); return; }
       let jaEnviou = false;
       try { jaEnviou = !!localStorage.getItem('stage37.enviado'); } catch (e) { /* sem registro */ }
       /* os avisos: na primeira instalacao (e sempre que o teclado nao esta com o Stage 37); nao ao continuar uma
@@ -691,7 +762,7 @@
         const ok = await confirma('Antes de instalar, confirme', 'Teclado ligado: ' + oque + ' Vai ser instalado o Stage 37 para o ' + MD().nome + '.', AVISOS, 'Instalar no teclado', true);
         if (!ok) { sai('Instalação cancelada. Nada foi enviado.'); return; }
       }
-      gravando = true;
+      gravando = true; avisa('gravando');
       const { pkg } = await pacote();
       const img = new Uint8Array(pkg.length - 20);                     /* o arquivo sem os 20 bytes de identidade */
       for (let i = 0; i < 20; i++) img.set(pkg.subarray(i * 0x30, i * 0x30 + 0x2F), i * 0x2F);
@@ -739,6 +810,7 @@
   async function instalarOficial() {
     const { st, barra } = mostra('ofstatus', 'ofbar'), k = ofPkg;
     if (ocupado || !k) return;
+    avisa('oficial');
     titulo('Enviando para o teclado');
     const midi = await acessoMidi(st);
     if (!midi) { titulo('Nada foi enviado'); return; }
@@ -761,7 +833,7 @@
         ['Não vou mexer no cabo USB nem desligar o teclado', 'até aparecer “Pronto”, e vou deixar esta aba aberta e o computador acordado. Se parar no meio, ligo o cabo de novo e clico em Instalar o V016 outra vez.'],
       ], 'Instalar o V016', false);
       if (!ok0) { sai('Cancelado. Nada foi enviado.'); return; }
-      gravando = true;
+      gravando = true; avisa('gravando');
       const step = passos(st, barra, Math.ceil(k.image.length / 512));
       const ota = await up.find((id) => /^ota-/i.test(id.model));      /* parado em modo de atualizacao: o V016 termina */
       let ok = true;
@@ -781,13 +853,13 @@
   $('enviofecha').onclick = () => { if (!gravando) $('envio').classList.remove('on'); };
   $('baixarfw').onclick = async () => {
     if (!pads.some(Boolean)) { msg('Ponha pelo menos um timbre em um pad.'); return; }
-    if (B.sizeOf(pads) > bmax()) { msg('Não cabe no teclado: tire ou diminua um timbre até o medidor sair do vermelho.', 7000); return; }
+    if (B.sizeOf(pads) > bmax()) { msg('Não cabe no teclado: veja embaixo do medidor o que dá para fazer.', 7000); return; }
     try {
       const { v, md, pkg } = await pacote();
       const nome = ($('cfgnome').value.trim() || 'meus timbres').replace(/[\\/:*?"<>|]/g, ' ');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([pkg], { type: 'application/octet-stream' }));
-      a.download = 'stage37 v1.1 ' + md.nome + ' - ' + nome + '.fwsc';
+      a.download = 'stage37 v1.2.0 ' + md.nome + ' - ' + nome + '.fwsc';
       a.click();
       msg(`Firmware do ${md.nome} pronto (${Math.round(pkg.length / 1024)} KB, variante ${v}). Grave com o M-Flasher, depois do backup.`, 8000);
     } catch (e) {
@@ -804,10 +876,12 @@
   /* um timbre da biblioteca vai so pelo nome; um importado (SF2, audio, DX7) leva os seus dados */
   const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const cfgDe = () => ({ stage37: 1, nome: $('cfgnome').value.trim(), sel, cam, ctl, cores: cores.slice(),
-    pads: pads.map((t) => !t ? null : lib.includes(t) ? { id: t.id, cat: t.cat } : { name: t.name, sub: t.sub || '', cat: t.cat || '', type: t.type, icon: t.icon, fx: t.fx, b64: b64(t.data) }) });
+  /* sem nada no banco 2, o arquivo sai com 8 pads, igual ao de antes (abre tambem nas versoes antigas do site) */
+  const nPads = () => (pads.slice(8).some(Boolean) ? NP : 8);
+  const cfgDe = () => ({ stage37: 1, nome: $('cfgnome').value.trim(), sel, cam, ctl, cores: cores.slice(0, nPads()), ...(sem.bt || sem.pen ? { sem: { bt: sem.bt, pen: sem.pen } } : {}),
+    pads: pads.slice(0, nPads()).map((t) => !t ? null : lib.includes(t) ? { id: t.id, cat: t.cat } : { name: t.name, sub: t.sub || '', cat: t.cat || '', type: t.type, icon: t.icon, fx: t.fx, b64: b64(t.data) }) });
   function cfgPara(o) {
-    if (!o || o.stage37 !== 1 || !Array.isArray(o.pads) || o.pads.length !== 8) throw new Error('não é um arquivo de configuração do Stage 37');
+    if (!o || o.stage37 !== 1 || !Array.isArray(o.pads) || (o.pads.length !== 8 && o.pads.length !== NP)) throw new Error('não é um arquivo de configuração do Stage 37');
     const falta = [];
     const novos = o.pads.map((p) => {
       if (!p) return null;
@@ -815,11 +889,13 @@
       if (typeof p.b64 !== 'string' || !(p.type >= 0 && p.type <= 6)) throw new Error('timbre com dados inválidos');
       return { id: String(p.name), name: String(p.name).slice(0, 15), sub: String(p.sub || ''), cat: String(p.cat || ''), type: p.type, icon: p.icon | 0, fx: p.fx | 0, data: ub64(p.b64) };
     });
-    novos.forEach((t, i) => { pads[i] = t; });
-    sel = o.sel >= 0 && o.sel < 8 ? o.sel | 0 : 0;
-    cam = o.cam >= 0 && o.cam < 8 && pads[o.cam] ? o.cam | 0 : -1;
+    for (let i = 0; i < NP; i++) pads[i] = novos[i] || null;
+    sem.bt = !!(o.sem && o.sem.bt === true); sem.pen = !!(o.sem && o.sem.pen === true);
+    sel = o.sel >= 0 && o.sel < NP ? o.sel | 0 : 0;
+    cam = o.cam >= 0 && o.cam < NP && pads[o.cam] ? o.cam | 0 : -1;
     ctl = ctlDe(o.ctl);
-    for (let i = 0; i < 8; i++) cores[i] = Array.isArray(o.cores) && o.cores[i] >= 0 && o.cores[i] < B.CORES.length ? o.cores[i] | 0 : 0;
+    selB[0] = 0; selB[1] = 8;
+    for (let i = 0; i < NP; i++) cores[i] = Array.isArray(o.cores) && o.cores[i] >= 0 && o.cores[i] < B.CORES.length ? o.cores[i] | 0 : 0;
     ouvindo = null;
     $('cfgnome').value = String(o.nome || '').slice(0, 40);
     tudo();
@@ -855,6 +931,7 @@
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
+    if (/\.smk37$/i.test(f.name) && window.MidiSuite) { window.MidiSuite.abre(f); return; }   /* preset do Midi Suite: a aba dele converte */
     try {
       const o = JSON.parse(await f.text());
       if (!o || !o.ctl || !(o.stage37mapa === 1 || o.stage37 === 1)) throw new Error('não é um arquivo do Stage 37');
@@ -886,6 +963,7 @@
       const cabe = B.sizeOf(pads) <= bmax();
       msg(`Configuração "${$('cfgnome').value || f.name}" aberta.` + (falta.length ? ` Não achei na biblioteca: ${falta.join(', ')} (o pad ficou livre).` : '') + (cabe ? '' : ' Atenção: ela passa do espaço do teclado.'), 7000);
       if (doInicio) irEnvio();
+      avisa('config');
     } catch (err) {
       msg('Não consegui abrir esse arquivo: ' + err.message, 7000);
     }
@@ -901,7 +979,8 @@
   }
   document.querySelectorAll('select.modelo').forEach((x) => { x.onchange = () => poeModelo(x.value); });
   poeModelo(modelo);
-  window.Palco = { pads, lib, escolher, cfgDe, cfgPara, cores, ctlAtual: () => ctl, pacote, variante, modelo: () => modelo, poeModelo };
+  window.Palco = { pads, lib, escolher, cfgDe, cfgPara, cores, ctlAtual: () => ctl, sem, bmax, tudo, pacote, variante, modelo: () => modelo, poeModelo,
+    poeMapa: (c, nome) => { ctl = ctlDe(c); $('mapanome').value = String(nome || '').slice(0, 40); painelCtl(); smk(); msg(`Mapa "${$('mapanome').value}" aberto.`, 5000); avisa('mapa'); } };   /* o mapa que veio do Midi Suite (midisuite.js) */
   teclado();
   if (navigator.permissions && navigator.requestMIDIAccess)        /* so conecta sozinho se a pessoa ja permitiu antes */
     navigator.permissions.query({ name: 'midi' }).then((r) => { if (r.state === 'granted') midi(); }, () => {});
@@ -937,13 +1016,13 @@
   try { const j = localStorage.getItem(LS.cfg); if (j) { cfgPara(migra(JSON.parse(j))); salvo = j; } } catch (e) { /* registro velho ou quebrado: fica o padrao */ }
   noTeclado();
   setInterval(lembra, 1500);
-  $('cfgzera').onclick = () => { if (confirm('Voltar os 8 pads, as cores e o mapa do controlador ao padrão de fábrica do site?')) { try { localStorage.removeItem(LS.cfg); } catch (e) { /* */ } location.reload(); } };
+  $('cfgzera').onclick = () => { if (confirm('Voltar aos timbres iniciais do site? Os pads, as cores e o mapa do controlador desta tela serão trocados. O seu teclado não muda até você enviar de novo.')) { try { localStorage.removeItem(LS.cfg); } catch (e) { /* */ } location.reload(); } };
   document.querySelectorAll('.enviar').forEach((b) => { b.onclick = instalar; });
   function irEnvio() { location.hash = '#timbres'; setTimeout(() => { const h = $('envtitulo'); if (h) h.scrollIntoView({ behavior: 'smooth' }); }, 60); }
   $('atuvai').onclick = irEnvio;
   $('atuabre').onclick = () => { atuAbre = true; $('f_cfg').click(); };
   /* ---------------------------------------------------------------- abas */
-  const ABAS = ['inicio', 'timbres', 'controlador', 'instalar', 'pendrive', 'manual', 'sobre'];
+  const ABAS = ['inicio', 'timbres', 'controlador', 'midisuite', 'instalar', 'pendrive', 'manual', 'sobre'];
   function aba() {
     const n = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     document.querySelectorAll('[data-aba]').forEach((e) => e.classList.toggle('fora', !e.dataset.aba.split(' ').includes(n)));
