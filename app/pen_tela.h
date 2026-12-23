@@ -71,7 +71,7 @@ static void pen_mede_passo(void)             /* laco principal: uma leitura por 
     if ((uint32_t)us > pm.pior)
         pm.pior = (uint32_t)us;
     now = plat_ms();
-    pm.ult = now | 1u;
+    pm.ult = nz_time(now);
     if (now - pm.t0 >= PM_MS) {
         uint32_t el = now - pm.t0, f = pm.fase;
         pm.r[f].kbs = (uint16_t)clamp((int)(pm.n * k * 500u / el), 0, 9999);       /* (k * 512 / 1024 KB) * 1000 / ms */
