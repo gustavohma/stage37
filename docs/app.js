@@ -33,6 +33,7 @@
   const NP = 16;                                      /* pads 1 a 8: banco 1; 9 a 16: banco 2, que vem vazio (a pessoa enche se quiser) */
   { const k = lib.findIndex((t) => t.name === 'PIANO LEVE') + 1 || 1;   /* os outros pianos, no mesmo motor do PIANO (pianos.js, feito por app/tools/medir_pianos.py) */
     lib.splice(k, 0, ...(window.PALCO_PIANOS || []).map((e) => ({ id: e.name, cat: 'Pianos', name: e.name, sub: e.sub, type: B.T.PIANO, icon: 0, fx: B.FX.WIDTH, data: Uint8Array.from(atob(e.b64), (c) => c.charCodeAt(0)) }))); }
+  if (window.PALCO_FM128) lib.push(...B.fmFabrica(Uint8Array.from(atob(window.PALCO_FM128), (c) => c.charCodeAt(0))));
   const pads = Array.from({ length: NP }, (_, i) => lib.find((t) => t.name === B.PADRAO[i]) || null);
   const selB = [0, 8];                                /* o ultimo pad escolhido de cada banco: a aba volta para ele */
   const FXN = ['Sem efeito', 'Chorus', 'Tremolo', 'Leslie', 'Abertura do estéreo', 'Ambiência', 'Shimmer'], FXD = [50, 45, 35, 0, 50, 60, 60];
@@ -160,7 +161,9 @@
     if (cats.includes(catAberta)) {
       const g = document.createElement('div');
       g.className = 'lib';
+      let grupo = '';
       for (const t of lib.filter((x) => x.cat === catAberta)) {
+        if (t.grupo && t.grupo !== grupo) { grupo = t.grupo; const h = document.createElement('p'); h.className = 'olho grupo'; h.textContent = grupo; g.appendChild(h); }
         const d = document.createElement('div');
         d.className = 'item' + (ouvindo === t ? ' on' : '');
         d.title = FM1() ? 'Clique para ouvir este timbre, antes de pôr numa tecla' : 'Clique para tocar este timbre nas teclas, antes de pôr num pad';
@@ -707,7 +710,7 @@
   $('c_les').onchange = (e) => M.send('leslie', +e.target.value);
   /* o pacote de instalacao: a variante do firmware que os timbres pedem (com ou sem a peca do Rhodes e a do orgao)
    * e o banco colado depois dela; fwpkg.js monta no mesmo formato da fm1-base */
-  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1204'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
+  const pega = async (f) => { const r = await fetch('fw/' + f + '?v=1402'); if (!r.ok) throw new Error('não achei fw/' + f); return new Uint8Array(await r.arrayBuffer()); };
   const variante = () => { const r = pads.some((t) => t && t.type === B.T.RHODES), o = pads.some((t) => t && t.type === B.T.ORGAN); return r && o ? 'completo' : r ? 'sem-orgao' : o ? 'sem-rhodes' : 'basico'; };
   async function pacote() {
     const v = variante();
@@ -731,7 +734,7 @@
   };
   /* conta para o guia da primeira instalacao (guia.js) o que aconteceu */
   const avisa = (que, r) => window.dispatchEvent(new CustomEvent('stage37', { detail: { que, r } }));
-  const trava = (x) => { document.querySelectorAll('#instalar, .enviar, #ofinst, .verteclado').forEach((b) => { b.disabled = x || (b.id === 'ofinst' && !ofPkg); }); };
+  const trava = (x) => { document.querySelectorAll('#instalar, .enviar, #ofinst, #voinst, .verteclado').forEach((b) => { b.disabled = x || ((b.id === 'ofinst' || b.id === 'voinst') && !ofPkg); }); };
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   async function acessoMidi(diz) {
     if (!navigator.requestMIDIAccess) { diz('Este navegador não fala com o teclado. Use o Chrome ou o Edge, no computador ou no Android. No iPhone e no iPad não funciona.'); return null; }
@@ -898,16 +901,17 @@
     sai();
   }
   /* o V016 oficial pelo site: o arquivo vem do computador da pessoa (baixado da M-VAVE), oficial.js confere se e o
-   * V016 certo e o envio e o mesmo protocolo. So para o teclado com firmware da M-VAVE (ou parado em modo de
-   * atualizacao): sair do Stage 37 para o original tem o seu caminho proprio, em "Voltar ao firmware original" */
+   * V016 certo e o envio e o mesmo protocolo. Sao dois lugares na aba Instalar, com os mesmos controles: "of", o
+   * teclado com firmware antigo da M-VAVE (ou parado em modo de atualizacao); "vo", a volta do Stage 37 (ou de outro
+   * firmware da comunidade) para o original */
   let ofPkg = null;
-  async function ofArquivo(file) {
+  async function ofArquivo(file, q) {
     if (!file || ocupado) return;
-    const diz = (t) => { $('ofstatus').textContent = t; };
-    ofPkg = null; $('ofnome').textContent = file.name; diz('Conferindo o arquivo…');
+    const diz = (t) => { $(q + 'status').textContent = t; };
+    ofPkg = null; $(q + 'nome').textContent = file.name; diz('Conferindo o arquivo…');
     try {
       ofPkg = await window.Oficial.reconhece(new Uint8Array(await file.arrayBuffer()));
-      diz('Arquivo certo: firmware V016 oficial da M-VAVE para o ' + ofPkg.nome + '. Ligue o teclado e clique em Instalar o V016.');
+      diz('Arquivo certo: firmware V016 oficial da M-VAVE para o ' + ofPkg.nome + '. Ligue o teclado e clique em ' + (q === 'vo' ? 'Voltar ao original.' : 'Instalar o V016.'));
     } catch (e) {
       diz({
         comunidade: 'Este arquivo é de um firmware da comunidade (' + e.message + '), não é o original da M-VAVE. Baixe o V016 pelo link do passo 1.',
@@ -917,15 +921,15 @@
     }
     trava(false);
   }
-  $('ofarq').onchange = (e) => ofArquivo(e.target.files[0]);
-  { const z = $('ofsolta');
+  for (const q of ['of', 'vo']) { const z = $(q + 'solta');
+    $(q + 'arq').onchange = (e) => ofArquivo(e.target.files[0], q);
     z.ondragover = (e) => { e.preventDefault(); z.classList.add('sobre'); };
     z.ondragleave = () => z.classList.remove('sobre');
-    z.ondrop = (e) => { e.preventDefault(); z.classList.remove('sobre'); ofArquivo(e.dataTransfer.files[0]); }; }
-  async function instalarOficial() {
-    const { st, barra } = mostra('ofstatus', 'ofbar'), k = ofPkg;
+    z.ondrop = (e) => { e.preventDefault(); z.classList.remove('sobre'); ofArquivo(e.dataTransfer.files[0], q); }; }
+  async function instalarOficial(q) {
+    const volta = q === 'vo', { st, barra } = mostra(q + 'status', q + 'bar'), k = ofPkg;
     if (ocupado || !k) return;
-    avisa('oficial');
+    avisa(volta ? 'volta' : 'oficial');
     titulo('Enviando para o teclado');
     const midi = await acessoMidi(st);
     if (!midi) { titulo('Nada foi enviado'); return; }
@@ -939,30 +943,35 @@
       visto.link.close();
       const s = situacao(visto.id);
       if (s.tipo === 'estranho') { sai(SIT.estranho(s)[1]); return; }
-      if (s.tipo === 'stage' || s.tipo === 'outro') { sai('Este teclado não está com o firmware da M-VAVE (responde como ' + s.texto + '). Este botão é para atualizar o firmware original antigo. Se o seu já está com o Stage 37, não precisa do V016 para instalar de novo; para voltar ao original, veja “Voltar ao firmware original”. Nada foi enviado.'); return; }
+      if (volta && s.tipo === 'oficial') { sai('O seu ' + s.nome + ' já está com o firmware original ' + s.v + ' da M-VAVE. Nada foi enviado.'); return; }
+      if (!volta && (s.tipo === 'stage' || s.tipo === 'outro')) { sai('Este teclado não está com o firmware da M-VAVE (responde como ' + s.texto + '). Este botão é para atualizar o firmware original antigo. Se o seu já está com o Stage 37, não precisa do V016 para instalar de novo; para voltar ao original, veja “Voltar ao firmware original”. Nada foi enviado.'); return; }
       if (s.k !== k.chave) { sai('O arquivo é do ' + k.nome + ' e o teclado ligado é um ' + s.nome + '. Baixe o V016 do modelo que está escrito no seu teclado. Nada foi enviado.'); return; }
       st('Leia e marque os avisos para continuar.');
-      const ok0 = await confirma('Instalar o firmware V016 da M-VAVE?', 'Teclado ligado: ' + s.nome + ' (' + s.texto + '). Vai ser instalado o firmware original V016 da M-VAVE para o ' + k.nome + '.', [
+      const ok0 = await confirma(volta ? 'Voltar ao firmware original?' : 'Instalar o firmware V016 da M-VAVE?', 'Teclado ligado: ' + s.nome + ' (' + s.texto + '). Vai ser instalado o firmware original V016 da M-VAVE para o ' + k.nome + '.', [
         ['O arquivo é o do meu teclado:', 'o modelo escrito nele é ' + k.nome + '.'],
-        ['Sei que o firmware do teclado será trocado', 'pelo V016 original, e que o que ele guardou pode ser substituído.'],
-        ['Não vou mexer no cabo USB nem desligar o teclado', 'até aparecer “Pronto”, e vou deixar esta aba aberta e o computador acordado. Se parar no meio, ligo o cabo de novo e clico em Instalar o V016 outra vez.'],
-      ], 'Instalar o V016', false);
+        ...(volta ? [
+          ['Sei que os timbres e os ajustes do Stage 37 saem do teclado.', 'Para ter eles de novo, é só instalar o Stage 37 outra vez.'],
+          ['Se este teclado já teve outros firmwares da comunidade,', 'o da M-VAVE pode refazer os ajustes de fábrica ao ligar, e aí a calibração e os aparelhos de Bluetooth guardados se perdem.'],
+        ] : [['Sei que o firmware do teclado será trocado', 'pelo V016 original, e que o que ele guardou pode ser substituído.']]),
+        ['Não vou mexer no cabo USB nem desligar o teclado', 'até aparecer “Pronto”, e vou deixar esta aba aberta e o computador acordado. Se parar no meio, ligo o cabo de novo e clico no mesmo botão outra vez.'],
+      ], volta ? 'Voltar ao original' : 'Instalar o V016', false);
       if (!ok0) { sai('Cancelado. Nada foi enviado.'); return; }
       gravando = true; avisa('gravando');
       const step = passos(st, barra, Math.ceil(k.image.length / 512));
       const ota = await up.find((id) => /^ota-/i.test(id.model));      /* parado em modo de atualizacao: o V016 termina */
       let ok = true;
       if (ota) { ota.link.close(); ok = await up.resume(k.image, step, k.product); } else await up.install(k.image, k.product, step);
-      if (ok) { barra(100); st('Pronto! O teclado está com o firmware V016 da M-VAVE. Agora é só instalar o Stage 37, logo abaixo.'); titulo('Pronto'); document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = ''; }); }
-      else { st('O teclado parou de responder. Ligue o cabo de novo e clique em Instalar o V016 outra vez.'); titulo('A instalação parou'); }
+      if (ok) { barra(100); st(volta ? 'Pronto! O teclado voltou ao firmware original V016 da M-VAVE.' : 'Pronto! O teclado está com o firmware V016 da M-VAVE. Agora é só instalar o Stage 37, logo abaixo.'); titulo('Pronto'); document.querySelectorAll('.vteclado').forEach((x) => { x.textContent = ''; }); }
+      else { st('O teclado parou de responder. Ligue o cabo de novo e clique no mesmo botão outra vez.'); titulo('A instalação parou'); }
     } catch (e) {
       if (e && e.code === 'mismatch') { barra(100); st('Gravado, mas o teclado respondeu como ' + e.detail + '. Desligue e ligue o teclado e confira em “Ver a versão do meu teclado”.'); titulo('Confira o teclado'); }
-      else if (e && e.code === 'stopped') { st('O firmware do teclado não aceitou o arquivo e nada foi gravado. Desligue e ligue o teclado e tente de novo; se repetir, use o programa M-UPGRADE da M-VAVE (jeito 1).'); titulo('Nada foi gravado'); }
+      else if (e && e.code === 'stopped') { st('O firmware do teclado não aceitou o arquivo e nada foi gravado. Desligue e ligue o teclado e tente de novo; se repetir, ' + (volta ? 'use o M-Flasher (jeito 2).' : 'use o programa M-UPGRADE da M-VAVE (jeito 1).')); titulo('Nada foi gravado'); }
       else { st((e && ERRO[e.code]) || ('Não deu certo: ' + (e && e.message))); titulo('A instalação parou'); }
     }
     sai();
   }
-  $('ofinst').onclick = instalarOficial;
+  $('ofinst').onclick = () => instalarOficial('of');
+  $('voinst').onclick = () => instalarOficial('vo');
   const enviou = () => { try { localStorage.setItem('stage37.enviado', JSON.stringify({ quando: Date.now(), cfg: JSON.stringify(cfgDe()) })); } catch (e) { /* */ } if (typeof noTeclado === 'function') noTeclado(); };
   $('instalar').onclick = instalar;
   $('enviofecha').onclick = () => { if (!gravando) $('envio').classList.remove('on'); };
@@ -974,7 +983,7 @@
       const nome = ($('cfgnome').value.trim() || 'meus timbres').replace(/[\\/:*?"<>|]/g, ' ');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([pkg], { type: 'application/octet-stream' }));
-      a.download = 'stage37 v1.2.0 ' + md.nome + ' - ' + nome + '.fwsc';
+      a.download = 'stage37 v1.2.1 ' + md.nome + ' - ' + nome + '.fwsc';
       a.click();
       msg(`Firmware do ${md.nome} pronto (${Math.round(pkg.length / 1024)} KB, variante ${v}). Grave com o M-Flasher, depois do backup.`, 8000);
     } catch (e) {
@@ -1149,7 +1158,7 @@
   $('atuvai').onclick = irEnvio;
   $('atuabre').onclick = () => { atuAbre = true; $('f_cfg').click(); };
   /* ---------------------------------------------------------------- abas */
-  const ABAS = ['inicio', 'timbres', 'controlador', 'midisuite', 'instalar', 'pendrive', 'manual', 'sobre'];
+  const ABAS = ['inicio', 'timbres', 'controlador', 'midisuite', 'instalar', 'pendrive', 'manual', 'feedback', 'sobre'];
   function aba() {
     if (FM1() && SOSMK.includes(location.hash.slice(1))) { location.hash = '#timbres'; return; }
     const n = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
@@ -1158,6 +1167,19 @@
     if ((n === 'timbres' || n === 'controlador') && modoCtl !== (n === 'controlador')) { modoCtl = n === 'controlador'; smk(); if (!modoCtl) tudo(); }
     window.scrollTo(0, 0);
   }
+  /* a aba Feedback: o formulario do Google abre com o aparelho, a versao e os timbres montados aqui ja preenchidos */
+  const FB = { url: 'https://docs.google.com/forms/d/e/1FAIpQLSc7WBETk74jKkh6aJ0td8w5XF2E2KuVbV_-szacwHsWJvVxQg/viewform', ap: 209767291, ver: 1382038635, timbres: 1727886248 };
+  function fbLink() {
+    const t = pads.slice(0, nPads()).map((p, i) => (p ? (i + 1) + ' ' + p.name : '')).filter(Boolean).join(', ');
+    const q = new URLSearchParams({ usp: 'pp_url', ['entry.' + FB.ap]: MODELOS[$('fbap').value].nome, ['entry.' + FB.ver]: $('fbver').value, ['entry.' + FB.timbres]: t });
+    $('fbabre').href = FB.url + '?' + q;
+  }
+  const fbAba = () => { if (location.hash === '#feedback') { $('fbap').value = modelo; fbLink(); } };
+  document.querySelectorAll('[data-ap]').forEach((b) => b.addEventListener('click', () => setTimeout(fbAba)));
+  $('fbabre').addEventListener('click', fbLink);
+  $('fbap').onchange = $('fbver').onchange = fbLink;
+  window.addEventListener('hashchange', fbAba);
   window.addEventListener('hashchange', aba);
+  fbAba();
   aba();
 })();

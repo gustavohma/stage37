@@ -1367,6 +1367,9 @@ const uint8_t *pk_ctlmap(void)
 
 /* ------------------------------------------------------------------ efeitos e saida */
 #define LIM_T 0.80f
+#define PRE 0.70f                            /* a folga antes do limitador: 3 dB (a curva do volume geral devolve: apply() em app.c) */
+#define LIM_REL 0.0016f                      /* o limitador volta em ~0,45 s: com acorde seguro e layer ele nao fica bombeando */
+void (*pk_junto)(float *l, float *r, uint32_t n);   /* quem mais soma no som antes do limitador (o pendrive) */
 #define CHL 2048u
 static float cho[2][CHL] POOL;
 static uint32_t cho_w, cho_ph;
@@ -1653,6 +1656,8 @@ void pk_render(float *ol, float *or_)
             or_[i] += (y[1] + y[3] - y[5] - y[7]) * 1.5f;
         }
     eq_run(ol, or_);
+    if (pk_junto)
+        pk_junto(ol, or_, N);
     {   /* saida: tira o DC; o limitador olha um bloco a frente (0,7 ms) e so mexe no volume, sem dobrar a onda */
         static float dl[2][N], lg = 1.0f, need0 = 1.0f;
         static int lhold;
@@ -1661,13 +1666,13 @@ void pk_render(float *ol, float *or_)
             float y = ol[i] - dcx[0] + 0.9985f * dcy[0], a;
             dcx[0] = ol[i];
             dcy[0] = fm_flush(y);
-            ol[i] = y;
+            ol[i] = y *= PRE;
             a = fm_fabsf(y);
             pk = a > pk ? a : pk;
             y = or_[i] - dcx[1] + 0.9985f * dcy[1];
             dcx[1] = or_[i];
             dcy[1] = fm_flush(y);
-            or_[i] = y;
+            or_[i] = y *= PRE;
             a = fm_fabsf(y);
             pk = a > pk ? a : pk;
         }
@@ -1679,7 +1684,7 @@ void pk_render(float *ol, float *or_)
             lhold--;
             g1 = lg;
         } else {
-            g1 = lg + (g1 - lg) * 0.02f;
+            g1 = lg + (g1 - lg) * LIM_REL;
         }
         st = (g1 - lg) * (1.0f / N);
         g = lg;
@@ -1706,7 +1711,7 @@ void pk_init(void)
         sintab[i] = fm_sin_turns((float)(i & (SINN - 1u)) / (float)SINN);
     ov_init();
     am_init();
-    fy_init(fm_sin_turns, fm_expf, fm_exp2f);
+    fy_init(fm_sin_turns, fm_expf);
     for (k = 0; k < RVN; k++) {
         rvg[k] = fm_exp2f(-9.9657843f * (float)RVL[k] / (FS * 2.3f));   /* -60 dB em 2,3 s (pk_revsize muda) */
         for (i = 0; i < 3200u; i++)

@@ -8,12 +8,12 @@
   const TIPO = ['Piano calculado', 'FM (DX7)', 'Piano elétrico', 'Cordas', 'Órgão', 'Amostra', 'Sintetizador'];
   /* medido na compilacao de 17/12 (sim/compila.py --medir): o firmware tem 605 KB; o motor basico ocupa 182 KB.
    * O Rhodes e o orgao com Leslie sao pecas opcionais do firmware: so entram (e so gastam) se algum pad usar. */
-  const BANK_MAX = 336 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/elite/basico.bin, com Bluetooth e pendrive: 344.992 B) */
+  const BANK_MAX = 336 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/elite/basico.bin, com Bluetooth e pendrive: 344.368 B) */
   /* o mesmo no Pro e no Elite sem uma das funcoes, ou sem as duas (fw/<modelo>/sem-.../basico.bin: 383.240, 363.020 e 400.092 B) */
-  const BANK_MAX_SEM = { 'sem-bt': 372 * 1024, 'sem-pen': 353 * 1024, 'sem-os-dois': 389 * 1024 };
-  const BANK_MAX_MKE = 389 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 399.076 B) */
-  const BANK_MAX_FM1 = 326 * 1024;             /* o mesmo no FM-1, com Bluetooth (fw/fm1/basico.bin: 335.608 B) */
-  const BANK_MAX_FM1_SEM = { 'sem-bt': 359 * 1024 };   /* e sem ele (fw/fm1/sem-bt/basico.bin: 369.200 B) */
+  const BANK_MAX_SEM = { 'sem-bt': 372 * 1024, 'sem-pen': 352 * 1024, 'sem-os-dois': 388 * 1024 };
+  const BANK_MAX_MKE = 389 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 398.464 B) */
+  const BANK_MAX_FM1 = 326 * 1024;             /* o mesmo no FM-1, com Bluetooth (fw/fm1/basico.bin: 334.140 B) */
+  const BANK_MAX_FM1_SEM = { 'sem-bt': 358 * 1024 };   /* e sem ele (fw/fm1/sem-bt/basico.bin: 367.564 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
 
   const f32 = (...a) => new Uint8Array(new Float32Array(a).buffer);
@@ -75,6 +75,22 @@
     });
   }
   /* nome para a tela do teclado: maiusculas sem acento, ate 11 letras */
+  /* os 128 timbres de FM de fabrica (fm_fabrica.js), em grupos: os 96 primeiros sao 8 de cada tipo, intercalados */
+  function fmFabrica(b) {
+    const G4 = [['Pianos', 'Órgãos', 'Solos de synth', 'Pads'], ['Guitarras', 'Guitarras com distorção', 'Baixos', 'Baixos de synth'], ['Metais', 'Sopros', 'Cordas', 'Vozes']];
+    const FXG = { Pianos: FX.CHORUS, 'Órgãos': FX.CHORUS, Pads: FX.CHORUS, Cordas: FX.CHORUS, Vozes: FX.CHORUS };
+    const L = [];
+    for (let n = 0; n < 4; n++) {
+      const x = new Uint8Array(4104);
+      x.set([0xF0, 0x43, 0, 9, 32, 0]); x.set(b.subarray(n * 4096, n * 4096 + 4096), 6); x[4103] = 0xF7;
+      syxParse(x.buffer).forEach((t, i) => {
+        const g = n < 3 ? G4[n][i & 3] : 'Percussão e efeitos', nm = t.name.replace(/^([A-Z ]*[A-Z])(\d)$/, '$1 $2'), c = 'FM ' + nm;
+        const k = n < 3 ? G4.slice(0, n).flat().length + (i & 3) : 12;
+        L.push(Object.assign(t, { id: 'FMF ' + (n * 32 + i + 1), cat: 'FM de fábrica', grupo: g, ordem: k * 100 + i, name: (n < 3 || nm === 'KALIMBA') && c.length <= 11 ? c : nm, sub: 'FM de fábrica', fx: FXG[g] ?? FX.NONE }));
+      });
+    }
+    return L.sort((p, q) => p.ordem - q.ordem);
+  }
   function limpa(s) {
     return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .+\-#&]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 11) || 'TIMBRE';
   }
@@ -614,7 +630,7 @@
   }
   const PADRAO = ['PIANO', 'DX PIANO', 'MOOG BASS', 'PAD LOW', 'GOSPEL', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];   /* 1.1 com Bluetooth e pendrive: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 (o banco cabe) */
 
-  const api = { T, FX, TIPO, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, BANK_MAX_FM1_SEM, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
+  const api = { T, FX, TIPO, fmFabrica, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, BANK_MAX_FM1_SEM, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

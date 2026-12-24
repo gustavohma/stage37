@@ -29,6 +29,16 @@ nova e ainda está em teste.
 - Se os timbres não couberem, o site oferece instalar sem o Bluetooth e ganhar 33 KB.
 - A primeira instalação sai do firmware original V15 ou V16 da M-VAVE. O modo controlador e o pendrive são só do SMK-37.
 
+## Versão 1.2.1
+
+Correção da 1.2.0. Vale a pena atualizar.
+
+- Timbres sem som: sem nenhum órgão nem Rhodes nos pads, os timbres de sintetizador (MOOG BASS, leads, pads e outros) ficavam mudos, só com o nome na tela. Corrigido em todos os modelos.
+- Um timbre que nunca foi salvo entra com o volume de fábrica, e não mais com o do timbre anterior.
+- Mais folga antes do limite no layer com os faders altos. A música do pendrive também passa por ele.
+- Bluetooth: cada nota vai completa, para os aplicativos que se confundiam quando várias saíam juntas (SMK-37 Pro e Elite).
+- No site: 128 timbres FM de fábrica da M-VAVE na biblioteca, aba Feedback e a volta ao firmware original V016 pelo navegador (nova, ainda em teste).
+
 ## Versão 1.2.0
 
 - Segundo banco de pads, com lugar para mais 8 timbres (KNOB BANK + FADER BANK juntos trocam de banco).

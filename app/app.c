@@ -111,6 +111,7 @@ typedef struct {
     /* o mesmo que tone, fx... la em cima, para os timbres do banco 2 dos pads */
     uint8_t has2, tone2[NB1], fx2[NB1], atk2[NB1], rel2[NB1], s_lvl2[NB1], s_rev2[NB1], s_rel2[NB1], s_tone2[NB1], s_fx2[NB1], s_atk2[NB1];
     int8_t s_oct2[NB1];
+    uint8_t s_quem[NSLOT];                   /* de que timbre sao os ajustes guardados em cada pad (nome_marca); 0: gravado antes da 1.2.1 */
 } settings_t;
 enum { GC_PITCH, GC_MOD, GC_KNOB, GC_FADER, GC_PAD, NGC };
 #define CH_TECLAS 17
@@ -252,6 +253,19 @@ static int first_slot(void)
         ;
     return i < NUSO ? i : 0;
 }
+#define LMAIN_FAB 85
+/* a marca do timbre que esta no pad s (1..255): se o site puser outro ali, os ajustes guardados do antigo nao valem para ele */
+static uint8_t nome_marca(int s)
+{
+    const pkb_slot *S = pk_slot(s);
+    uint32_t h = 2166136261u;
+    int i;
+    if (!S)
+        return 0;
+    for (i = 0; i < 12 && S->name[i]; i++)
+        h = (h ^ (uint8_t)S->name[i]) * 16777619u;
+    return (uint8_t)(1u + ((h ^ S->type) * 16777619u >> 8) % 255u);
+}
 /* o timbre s entra como principal (part 0) ou camada (1): os seus ajustes guardados, ou os de fabrica */
 static void slot_load(int s, int part)
 {
@@ -274,9 +288,8 @@ static void slot_load(int s, int part)
     if (part == 0) {
         set.reverb = (uint8_t)(h ? S8(s_rev, s) : r0);
         set.moct = h ? S8(s_oct, s) : 0;
-        if (h)
-            set.lmain = S8(s_lvl, s);
-    } else {
+        set.lmain = (uint8_t)(h ? S8(s_lvl, s) : LMAIN_FAB);   /* sem nada salvo: o de fabrica, nao o do timbre anterior */
+    } else if (part == 1) {
         set.reverb2 = (uint8_t)(h ? S8(s_rev, s) : r0);
     }
 }
@@ -296,7 +309,7 @@ static void settings_defaults(void)
     set.magic = SET_MAGIC;
     set.main = (uint8_t)first_slot();
     set.layer = S_OFF;
-    set.lmain = 85;
+    set.lmain = LMAIN_FAB;
     set.llayer = 60;
     set.reverb = 30;
     set.reverb2 = 30;
@@ -331,7 +344,7 @@ static int settings_ok(void)
     return 1;
 }
 static uint8_t touch_tab[128];
-static volatile float master_g = 0.64f;     /* o volume geral (K1), ja ao quadrado; o botao MASTER do aparelho virou o efeito */
+static volatile float master_g = 0.80f;     /* o volume geral (K1), ja na curva dele; o botao MASTER do aparelho virou o efeito */
 static void apply(void)
 {
     static const float EXP[4] = {0.60f, 0.95f, 1.6f, 0.0f};
@@ -348,9 +361,15 @@ static void apply(void)
     pk_reverb2(1, (float)set.reverb2 * 0.01f);
     pk_revsize((float)set.rsize * 0.01f);
     pk_eq(0, set.eq[0]), pk_eq(1, set.eq[1]), pk_eq(2, set.eq[2]);
-    master_g = (float)(set.master * set.master) * 1e-4f;
-    pk_level(0, (float)(set.lmain * set.lmain) * 1e-4f);
-    pk_level(1, (float)(set.llayer * set.llayer) * 1e-4f);
+    {   /* o som entra 3 dB mais baixo no limitador (PRE, em palco.c) e a curva do volume geral devolve quase tudo no meio
+         * do curso; no maximo continua 1,0. Com layer e os dois faders altos, as duas partes descem juntas ate 3 dB */
+        float m = (float)set.master * 0.01f, a = (float)(set.lmain * set.lmain) * 1e-4f, b = (float)(set.llayer * set.llayer) * 1e-4f, s;
+        master_g = m * m * (1.43f - 0.43f * m * m * m * m);
+        s = set.layer != S_OFF ? a * a + b * b : 0.0f;
+        s = s > 1.0f ? fm_rsqrtf(s) : 1.0f;
+        pk_level(0, a * s);
+        pk_level(1, b * s);
+    }
 }
 static void changed(void)
 {
@@ -1048,11 +1067,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
         arp.am += PK_BLK;
-        pk_render(l, r);
-#if PEN
-        if (pen.toca)
-            pen_mistura(l, r, PK_BLK);       /* a musica do pendrive, antes do volume geral */
-#endif
+        pk_render(l, r);                     /* a musica do pendrive entra la dentro, antes do limitador (pk_junto) */
         for (i = 0; i < PK_BLK; i++) {
             gain_now += (g - gain_now) * 0.004f;
             lr[2u * (s + i)] = (int32_t)(l[i] * gain_now);
@@ -1089,6 +1104,9 @@ void app_init(void)
     if (pk_bank(bank) != 0)
 #endif
         pk_bank(BANCO_PADRAO);
+#if PEN
+    pk_junto = pen_mistura;
+#endif
     ctl_load();
     i = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
     if (i == (int)SET_V10) {                 /* ajustes da 1.0: o release era so do piano principal; o resto comeca no natural */
@@ -1110,7 +1128,8 @@ void app_init(void)
     }
     if (i >= (int)SET_SEM_OCH && i < (int)sizeof set) {   /* os campos que vieram depois: em zero (escala de C maior, acorde maior) */
         memset((uint8_t *)&set + i, 0, sizeof set - (uint32_t)i);
-        ajustes_neutros(NB1);
+        if (i <= (int)__builtin_offsetof(settings_t, has2))   /* (a 1.2.0 ja tinha os do banco 2) */
+            ajustes_neutros(NB1);
         i = (int)sizeof set;
     }
     if (!set.ar_bpm)
@@ -1129,6 +1148,16 @@ void app_init(void)
     }
     if (i != (int)sizeof set || !settings_ok())
         settings_defaults();
+    for (k = 0; k < NSLOT; k++) {            /* o site trocou o timbre deste pad: os ajustes guardados eram do outro */
+        uint8_t q = nome_marca(k);
+        if (!tem_salvo(k) || !q || set.s_quem[k] == q)
+            continue;
+        if (set.s_quem[k]) {
+            poe_salvo(k, 0);
+            slot_load(k, k == set.main ? 0 : k == set.layer ? 1 : 2);
+        }
+        set.s_quem[k] = q;                   /* 0: gravado antes da 1.2.1, sem saber de quem: fica valendo */
+    }
     if (ctl_ped() != 255 && ctl_ped() != set.ped_site)   /* um mapa novo do site com outro pedal: vale o do site */
         set.ped = set.ped_site = (uint8_t)ctl_ped();
     if (!set.cur_fab) {                      /* ajustes gravados quando o toque de fabrica era NORMAL: quem estava nele passa
@@ -2201,6 +2230,7 @@ static void slot_save(int s)                 /* guarda os ajustes do timbre (seg
     S8(s_tone, s) = S8(tone, s);
     S8(s_fx, s) = S8(fx, s);
     poe_salvo(s, 1);
+    set.s_quem[s] = nome_marca(s);
     changed();
     app_say("TIMBRE", "AJUSTES SALVOS");
 }
@@ -3203,6 +3233,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "loct")) *got = set.loct;
     else if (!strcmp(what, "curve")) *got = set.curve;
 #ifdef PLAT_HOST                             /* para o roteiro: um mapa novo com outros canais; ajustes gravados pela 1.1 de 21/12 */
+    else if (!strcmp(what, "outro_timbre")) *got = 1, set.s_quem[0] ^= 1u, plat_store_save(OBJ_SETTINGS, &set, sizeof set);
     else if (!strcmp(what, "ch_outro_mapa")) *got = 1, set.och_lo ^= 1u, plat_store_save(OBJ_SETTINGS, &set, sizeof set);
     else if (!strcmp(what, "grava_velho")) *got = 1, plat_store_save(OBJ_SETTINGS, &set, SET_SEM_OCH);
 #endif

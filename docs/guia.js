@@ -97,7 +97,8 @@
     erro: () => ({ t: 'O que aconteceu?', p: [], lista: 1,
       bts: [['A instalação parou no meio', liga], ['O site não acha o teclado', liga], ['Quero voltar ao firmware original', () => vai('volta')], ['Outro problema', () => vai('outroerro')], ['Voltar', () => vai('menu')]] }),
     volta: () => ({ aba: 'instalar', alvo: '#gvolta', t: 'Voltar ao firmware original', p: ['Siga o que está neste quadro.'], bts: [['Entendi', fecha, 1]] }),
-    outroerro: () => ({ aba: 'instalar', alvo: '#gerro', t: 'Procure aqui o que aconteceu', p: ['Este quadro tem os problemas mais comuns e o que fazer em cada um.'], bts: [['Entendi', fecha, 1]] }),
+    outroerro: () => ({ aba: 'instalar', alvo: '#gerro', t: 'Procure aqui o que aconteceu', p: ['Este quadro tem os problemas mais comuns e o que fazer em cada um.'], bts: [['Entendi', fecha, 1], ['Não achei, quero contar', () => vai('conta')]] }),
+    conta: () => ({ aba: 'feedback', alvo: '#fbabre', t: 'Conte para o William', p: ['Escolha o aparelho e a versão, e abra o formulário por este botão.'], bts: [['Entendi', fecha, 1]] }),
     /* instalar */
     navegador: () => ({ t: 'Este navegador não fala com o teclado', p: ['Abra este site no Google Chrome, no computador ou em um celular Android. No iPhone e no iPad não funciona.'],
       bts: [['Copiar o endereço do site', copia, 1], ['Fechar', fecha]] }),

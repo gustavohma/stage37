@@ -9,6 +9,7 @@ código-fonte completo, sob a mesma licença.
 | Órgão: `app/dsp/gpl/eng_organ_*`, `eng_rotary*` | OrganVave, de Guilherme Ruppert, com o gerador de rodas e a caixa rotativa do setBfree (Fredrik Kilander, Robin Gareus, Will Panther e outros) | GPL-3.0 (setBfree: GPL-2.0 ou posterior) |
 | Piano elétrico: `app/dsp/gpl/frodhes/` | Frodhes, de Leonardo Mirabal (`rhodes.c` e as tabelas; única mudança: um `#ifndef` que deixa de fora o piano de palheta) | GPL-3.0-only |
 | Sintetizador: `app/dsp/gpl/fmini.c`, `eng_fmini_filter.h` e os 200 timbres (`fmini.js`) | FMini-1, de Guilherme Ruppert | GPL-3.0-only |
+| Timbres “FM de fábrica” (`fm_fabrica.js`) | 128 timbres no formato do DX7, publicados pela M-VAVE no código aberto do SMK-37 (`app/factory_dx7.inc`, extraído do recurso `FM-1_015.fwsc`; valores fora da faixa ajustados pela M-VAVE em 2026). Aqui mudou só o empacotamento e, em alguns, o nome na tela | Apache-2.0 (`fw/LICENSE-Apache-2.0.txt`) |
 | Funções de base do sintetizador (seno, saturação, ruído) | Felucca-Engines, de Leo Kuroshita (Hügelton Instruments) | MIT |
 | Ambiência e shimmer: `app/dsp/ambi.c` | Reverb do Clouds, de Émilie Gillet (Mutable Instruments), na versão Oliverb do Parasites, de Matthias Puech; portado para C | MIT |
 | Plataforma do teclado: `base/` | fm1-base e felucca-bsp | MPL-2.0 |

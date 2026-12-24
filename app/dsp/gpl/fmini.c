@@ -3,7 +3,7 @@
  * que satura e o filtro em escada de 24 dB modelado no do Minimoog, com o seu contorno. Daqui para baixo, ate a marca
  * "cola do PALCO", sao copias de firmware/src/eng_fmini.c (as funcoes da voz) e de Felucca-Engines src/dsp.c (MIT,
  * Copyright (C) 2026 Leo Kuroshita, Hugelton Instruments: seno, triangulo, saturacao, ruido). O filtro usa as tabelas
- * de eng_fmini_filter.h, sem alteracao. As tabelas SINE, TANH_Q15, ENV_LIN e ENV_EXP sao calculadas ao ligar com as
+ * de eng_fmini_filter.h, sem alteracao. As tabelas SINE e TANH_Q15 sao calculadas ao ligar, e ENV_LIN e ENV_EXP vem prontas, com as
  * mesmas formulas de tools/gen_tables.py. O que o firmware original recebe do seu sistema (envelope de volume, LFO,
  * glide, afinacao) esta refeito na cola, seguindo voice.c. */
 #include <stdint.h>
@@ -18,8 +18,34 @@ enum { FT_GLIDE = 1, FT_SQR = 2, FT_HP = 4 };
 #include "eng_fmini_filter.h"
 
 static int16_t FY_SINE[1025], FY_TANH[257];
-static uint32_t FY_ENV_LIN[128];
-static uint16_t FY_ENV_EXP[128];
+/* tempos de 1 ms a 12 s em 128 passos, prontos: calculados ao ligar, o compilador errava a conta na montagem sem orgao e
+ * sem Rhodes (do segundo valor em diante saia o teto), e todos os timbres deste motor ficavam mudos. As contas:
+ * ms = 2^(13,550747 i/127); LIN = 2^24 * 32 / (ms * 44,1); EXP = 65536 (1 - e^(-32 / (ms / 1000 / 2,8 * 44100))) */
+static const uint32_t FY_ENV_LIN[128] = {
+    12173944, 11306072, 10500070, 9751528, 9056349, 8410729, 7811133, 7254284, 6737131, 6256846,
+    5810799, 5396552, 5011836, 4654545, 4322726, 4014562, 3728367, 3462574, 3215730, 2986483,
+    2773579, 2575853, 2392222, 2221682, 2063300, 1916208, 1779603, 1652737, 1534914, 1425491,
+    1323869, 1229491, 1141842, 1060441, 984843, 914634, 849430, 788875, 732636, 680407,
+    631902, 586854, 545018, 506163, 470079, 436568, 405445, 376541, 349698, 324768,
+    301616, 280114, 260144, 241599, 224375, 208380, 193525, 179728, 166916, 155016,
+    143965, 133702, 124170, 115318, 107097, 99462, 92372, 85787, 79671, 73991,
+    68716, 63818, 59268, 55043, 51119, 47475, 44090, 40947, 38028, 35317,
+    32799, 30461, 28289, 26273, 24400, 22660, 21045, 19544, 18151, 16857,
+    15655, 14539, 13503, 12540, 11646, 10816, 10045, 9329, 8663, 8046,
+    7472, 6939, 6445, 5985, 5559, 5162, 4794, 4452, 4135, 3840,
+    3566, 3312, 3076, 2857, 2653, 2464, 2288, 2125, 1973, 1833,
+    1702, 1581, 1468, 1363, 1266, 1176, 1092, 1014
+};
+static const uint16_t FY_ENV_EXP[128] = {
+    56943, 55604, 54174, 52662, 51079, 49434, 47739, 46006, 44246, 42469, 40686, 38908, 37142, 35397, 33681, 32000,
+    30360, 28764, 27218, 25723, 24283, 22899, 21572, 20303, 19091, 17937, 16840, 15797, 14810, 13875, 12991, 12157,
+    11371, 10630, 9933, 9277, 8662, 8084, 7542, 7034, 6559, 6114, 5698, 5308, 4944, 4605, 4287, 3991,
+    3715, 3457, 3217, 2993, 2784, 2589, 2408, 2239, 2082, 1936, 1800, 1673, 1555, 1446, 1344, 1249,
+    1160, 1078, 1002, 931, 865, 804, 747, 694, 645, 599, 556, 517, 480, 446, 414, 385,
+    357, 332, 308, 286, 266, 247, 229, 213, 198, 184, 171, 158, 147, 137, 127, 118,
+    109, 101, 94, 87, 81, 75, 70, 65, 60, 56, 52, 48, 45, 41, 39, 36,
+    33, 31, 29, 26, 25, 23, 21, 20, 18, 17, 16, 14, 13, 12, 11, 11
+};
 #define FY_VOICE_FS 24000
 static inline int32_t fy_mulq15(int32_t a, int32_t b) { return (a * b) >> 15; }
 static inline int32_t fy_mulq16(int32_t a, uint32_t k)
@@ -163,7 +189,7 @@ typedef struct {
 static int32_t fy_nst = 0x2F6E2B1, fy_pk[3], fy_nbuf[FY_CTL], fy_mn;
 static uint32_t fy_lfo_ph, fy_blk;
 
-static void fy_init(float (*sinf_turns)(float), float (*expf_)(float), float (*exp2f_)(float))
+static void fy_init(float (*sinf_turns)(float), float (*expf_)(float))
 {
     int i;
     for (i = 0; i <= 1024; i++)
@@ -171,13 +197,6 @@ static void fy_init(float (*sinf_turns)(float), float (*expf_)(float), float (*e
     for (i = 0; i <= 256; i++) {             /* tanh(i / 128) */
         float e = expf_(-2.0f * (float)i / 128.0f);
         FY_TANH[i] = (int16_t)(32767.0f * (1.0f - e) / (1.0f + e));
-    }
-    for (i = 0; i < 128; i++) {              /* tempos de 1 ms a 12 s */
-        float ms = exp2f_(13.550747f * (float)i / 127.0f), k;
-        float lin = 16777216.0f * 32.0f / (ms * 44.1f);
-        FY_ENV_LIN[i] = lin < 1.0f ? 1u : lin > 4.0e9f ? 4000000000u : (uint32_t)lin;
-        k = 65536.0f * (1.0f - expf_(-32.0f / (ms / 1000.0f / 2.8f * 44100.0f)));
-        FY_ENV_EXP[i] = (uint16_t)(k < 1.0f ? 1.0f : k > 65535.0f ? 65535.0f : k);
     }
 }
 static uint32_t fy_inc(int32_t p16, int32_t cents, float (*exp2f_)(float))   /* nota x 16 mais centesimos */

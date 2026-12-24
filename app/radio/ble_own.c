@@ -33,6 +33,9 @@
 #define BLE_DEVICE_NAME "Stage 37"
 #endif
 #define BLE_NAME_HEX 0
+/* cada mensagem com o seu byte de status: sem isto a pilha omite o repetido quando varias vao no mesmo pacote (um acorde).
+ * O padrao permite, mas o Android entrega os bytes como chegam e ha aplicativo que nao entende e embaralha as notas */
+#define BLE_MIDI_RUNNING_STATUS 0
 /* nomes que a nossa base (unity.c: radio_none.c, ble_none.c, fm1_irq.h) tambem define: aqui dentro eles ganham outro
  * nome, para cada lado ficar com o seu. O registro de falhas (fm1_crash) daqui fica so para o diagnostico da pilha */
 #define plat_ble_state sb_plat_ble_state

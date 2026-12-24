@@ -67,6 +67,7 @@ const pkb_slot *pk_slot(int i);              /* 0: vazio */
 void pk_part(int part, int slot);            /* parte 0 principal, 1 camada (S_OFF: desligada) */
 void pk_part_oct(int part, int semis);
 void pk_level(int part, float g);
+extern void (*pk_junto)(float *l, float *r, uint32_t n);
 void pk_tone(int slot, float v);             /* 0..1, 0.5 = neutro */
 void pk_fx(int slot, float v);               /* 0..1: coro, tremolo, leslie, abertura */
 void pk_reverb(float v);                 /* as duas partes juntas */
