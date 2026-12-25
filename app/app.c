@@ -3035,8 +3035,8 @@ static void input(void)
             } else {
                 set.rsize = (uint8_t)(v >= 4000 ? 100 : v <= 96 ? 0 : v * 100 / 4096);
                 changed();
-                pg(1);
                 if (!ui.page) say_n("SALA DO REVERB", set.rsize, 0);
+                pg(1);
             }
         }
     }
@@ -3053,15 +3053,15 @@ static void input(void)
     if ((e = plat_enc(EN_SELECT))) {         /* K6: o toque */
         set.curve = (uint8_t)clamp(set.curve + (e > 0 ? 1 : -1), 0, 3);
         changed();
-        pg(1);
         if (!ui.page) app_say("VELOCITY", CURVA[set.curve]);
+        pg(1);
     }
     if ((e = plat_enc(EN_ALGO))) {           /* K7: o tom, em semitons (vale para as proximas notas) */
         set.transp = (int8_t)clamp(set.transp + (e > 0 ? 1 : -1), -12, 12);
         changed();
         ui.head = 1;
-        pg(1);
         if (!ui.page) say_n("TOM", set.transp, 1);
+        pg(1);
     }
     if ((e = plat_enc(EN_PRESET))) {         /* K8: o volume geral */
         step(&set.master, e);

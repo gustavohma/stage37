@@ -252,7 +252,11 @@ static void pen_fundo(void)
             pm.on = 0;
 #endif
             pen.lido = 0;
-            if (pen.atual >= 0) pen_para(), ui.head = 1;
+            if (pen.atual >= 0) {
+                pen_para(), ui.head = 1;
+                if (!pt.aberta)
+                    pen_liga(0);                 /* pendrive tirado tocando: a porta USB volta ao computador */
+            }
         }
         pt.desenha = 1;
     }
