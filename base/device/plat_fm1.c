@@ -154,7 +154,31 @@ int32_t plat_k5(int on)                          /* (main loop, as fm1_adc_read)
     smk_k5_free = (uint8_t)(on != 0);
     return on ? n : 0;
 }
-int plat_fader(int i) { return fm1_in.frames < 200u || (uint32_t)i > 3u ? -1 : (int)fm1_in.fader[i]; }
+static uint8_t wh_bad;                       /* plat_wheels: this pedal move shifted the pitch (1), the mod wheel (2) */
+int plat_fader(int i)
+{
+    static int16_t at[4] = {-1, -1, -1, -1};
+    static uint32_t t[4];
+    int v;
+    if (fm1_in.frames < 200u || (uint32_t)i > 3u)
+        return -1;
+    v = fm1_in.fader[i];
+    if (fm1_in.fad_guard)
+        return at[i] = -1;
+    if (at[i] < 0)
+        at[i] = (int16_t)v;
+    if (!wh_bad || !fm1_in.ped_guard)
+        at[i] = (int16_t)v;
+    else if (v - at[i] <= 6 && at[i] - v <= 6) { /* a supply still settling: only a fader that really moves counts */
+        if (fm1_in.frames - t[i] >= 80u) {
+            t[i] = fm1_in.frames;
+            at[i] = (int16_t)(at[i] + (v > at[i]) - (v < at[i]));
+        }
+        return -1;
+    } else
+        at[i] = 2000;                            /* (moved: it counts until the guard ends) */
+    return v;
+}
 void plat_pad_rgb(int pad, uint8_t r, uint8_t g, uint8_t b)
 {
     if ((uint32_t)pad < SMK_NPADS)
@@ -165,11 +189,25 @@ void plat_pad_rgb(int pad, uint8_t r, uint8_t g, uint8_t b)
  * the readings settle, followed slowly while it rests), each wheel's range grows to what it has reached (the travel
  * is short: raw ~445..640 pitch, ~474..629 mod on a unit). Pitch: -127..127 with a dead band around the centre; mod:
  * 0..127, up (lower raw) = more. */
+/* A pedal that pulls the sensors' supply (fm1_input.h) moves the wheels' readings too, for as long as it is held. After
+ * the jack jumps the wheels are not read for 60 ms; a step seen across that gap, in both wheels or in a mod wheel at rest,
+ * is the supply's and goes into an offset (po, mo). A step in the pitch wheel alone, or a mod wheel still moving after
+ * 30 ms, is a hand, and counts. The offset
+ * goes when the raw reading is back at the true rest (pc, m0). The wheels are used 10 ms late, so that the jump is known
+ * before the readings it spoilt */
+#define WH_THAW (SMK_FAD_FRAMES - 38u)       /* fad_guard counts down from SMK_FAD_FRAMES: 38 frames = 60 ms */
+#define WH_ABS(x) ((x) < 0 ? -(x) : (x))
 int plat_wheels(int32_t *pitch, int32_t *modw)
 {
     enum { DEAD = 12, SPAN0 = 80, MOD_LO = 485, MOD_HI = 615, PMAX = 127 };
     static int32_t pc, plo, phi, mlo, mhi, rest, last_b = -1, last_m = -1;
+    static int32_t m0, po, mo, m30;                 /* m0: the mod wheel's rest */
+    static int16_t hp[16], hm[16];               /* the last 16 frames */
+    static uint32_t ht, ft, pt, mt;
+    static uint8_t frz;
     int32_t p = fm1_in.wheel[0], m = fm1_in.wheel[1], d, b, mw;
+    uint32_t now = fm1_in.frames;
+    int follow = 0;
     if (fm1_in.frames < 300u)                    /* (the readings settle) */
         return 0;
     if (!pc) {
@@ -178,20 +216,78 @@ int plat_wheels(int32_t *pitch, int32_t *modw)
         phi = p + SPAN0;
         mlo = m < MOD_LO ? m : MOD_LO;
         mhi = m > MOD_HI ? m : MOD_HI;
+        m0 = mhi;
+        ht = now - 16u;
     }
-    if (p < plo)
-        plo = p;
-    if (p > phi)
-        phi = p;
-    if (m < mlo)
-        mlo = m;
-    if (m > mhi)
-        mhi = m;
+    if (fm1_in.fad_guard > WH_THAW) {
+        if (!frz || fm1_in.fad_guard > WH_THAW + 19u)
+            m30 = m;                             /* (the reading 30 ms after the jump) */
+        frz = 1;
+        return 0;
+    }
+    if (frz) {
+        int32_t sp = p - hp[(ht + 1u) & 15u], sm = m - hm[(ht + 1u) & 15u];
+        int both = (sp > 0) == (sm > 0) && WH_ABS(sp) * 3 >= WH_ABS(sm) && WH_ABS(sm) * 3 >= WH_ABS(sp);
+        frz = wh_bad = 0;
+        if (WH_ABS(sm) > 6 && (both || (last_m <= 0 && WH_ABS(m - m30) * 4 < WH_ABS(sm))))
+            mo = last_m > 0 ? mo + sm : m - m0, wh_bad |= 2u;
+        if (WH_ABS(sp) > 6 && both)
+            po = last_b ? po + sp : p - pc, wh_bad |= 1u;
+        if (WH_ABS(mo) <= 8)
+            mo = 0;
+        if (WH_ABS(po) <= 8)
+            po = 0;
+        ht = now - 16u;
+        pt = mt = now;
+    }
+    if (now - ht > 16u)
+        ht = now - 16u;
+    while (ht != now)
+        ht++, hp[ht & 15u] = (int16_t)p, hm[ht & 15u] = (int16_t)m;
+    p = hp[(now - 6u) & 15u];
+    m = hm[(now - 6u) & 15u];
+    if (!po || WH_ABS(p - pc) > 8)               /* back at the true rest for 100 ms: no offset */
+        pt = now;
+    else if (now - pt > 63u)
+        po = 0;
+    if (!mo || WH_ABS(m - m0) > 8)
+        mt = now;
+    else if (now - mt > 63u)
+        mo = 0;
+    if (wh_bad && fm1_in.ped_guard && now - ft >= 6u)   /* the supply still settling: a wheel at rest follows it */
+        follow = 1, ft = now;
+    p -= po;
+    m -= mo;
+    if (wh_bad && fm1_in.ped_guard) {
+        if ((wh_bad & 1u) && !last_b && WH_ABS(p - pc) < 40) {
+            if (follow)
+                po += p > pc ? 1 : p < pc ? -1 : 0;
+            p = pc;
+        }
+        if ((wh_bad & 2u) && last_m <= 0 && WH_ABS(m - m0) < 40) {
+            if (follow)
+                mo += m > m0 ? 1 : m < m0 ? -1 : 0;
+            m = m0;
+        }
+    }
+    if (!wh_bad || !fm1_in.ped_guard) {             /* (the ends are not learnt from a supply that moves) */
+        plo = p < plo ? p : plo;
+        phi = p > phi ? p : phi;
+        mlo = m < mlo ? m : mlo;
+        mhi = m > mhi ? m : mhi;
+    }
     d = p - pc;
     if (d > -DEAD && d < DEAD) {
         b = 0;
         if (++rest > 200) {                      /* resting: the centre follows a slow drift */
-            pc += d > 0 ? 1 : d < 0 ? -1 : 0;
+            if (po)
+                po += d > 0 ? 1 : d < 0 ? -1 : 0;
+            else
+                pc += d > 0 ? 1 : d < 0 ? -1 : 0;
+            if (mhi - m <= DEAD && mo)
+                mo += m > m0 ? 1 : m < m0 ? -1 : 0;
+            else if (mhi - m <= DEAD)
+                m0 += m > m0 ? 1 : m < m0 ? -1 : 0;
             rest = 0;
         }
     } else {

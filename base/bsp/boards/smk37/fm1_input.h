@@ -138,6 +138,9 @@ static volatile struct {
     uint16_t fad_acc[4];         /* faders: 0..1023 IIR */
     uint8_t fader[4];            /* 0..127 */
     uint16_t wheel[2], pedal, batt;   /* raw 0..1023 (mux C addresses 4, 5, 6, 7) */
+    int16_t ped_ref;             /* the pedal's reading, smoothed */
+    uint16_t ped_guard;          /* frames left in which only a firm pad hit counts (the pedal just moved) */
+    uint8_t fad_guard;           /* ... in which the faders are not reported */
     uint16_t fad_raw[4];         /* (debug: the last raw fader readings) */
     uint16_t fad_hist[4][2];     /* the two readings before: a median of 3 drops a lone spike */
     uint32_t adc_ok, adc_miss;   /* (debug: conversions read / not finished within a tick) */
@@ -425,6 +428,10 @@ static void fm1__frame(void)
     smk__buttons();
     smk__encoders();
     smk__leds();
+    if (fm1_in.ped_guard)
+        fm1_in.ped_guard--;
+    if (fm1_in.fad_guard)
+        fm1_in.fad_guard--;
     fm1_in.frames++;
 }
 
@@ -432,6 +439,14 @@ static void fm1__frame(void)
 #define SMK_PAD_ON 24u            /* above the baseline: a hit starts */
 #define SMK_PAD_OFF 12u           /* below base + this: released */
 #define SMK_PAD_PEAKN 3u          /* samples (2.4 ms apart) for the peak */
+/* some sustain pedals pull the supply of the pads and faders when pressed (a tester's unit: the pedal changed the sounds
+ * and the volumes, nobody near them). After the jack jumps: for SMK_PED_FRAMES only a firm pad hit counts (the reference
+ * port asks 300 of every hit) and a lighter one becomes the pad's new baseline; for SMK_FAD_FRAMES the faders are not
+ * reported (plat_fader), and the app takes what they read then as their rest. An expression pedal sweeps too slowly */
+#define SMK_PAD_FIRM 300u
+#define SMK_PED_JUMP 256
+#define SMK_PED_FRAMES 1875u      /* x 1.6 ms = 3 s: the supply may take that long to settle */
+#define SMK_FAD_FRAMES 94u        /* 150 ms */
 
 static void smk__padq(uint32_t pad, uint32_t vel)     /* a pad hit (vel) or release (0): its white key */
 {
@@ -482,6 +497,11 @@ static void smk__pad(uint32_t p, uint32_t raw)
             fm1_in.pad_st[p] = (uint8_t)st;
             return;
         }
+        if (fm1_in.ped_guard && fm1_in.pad_peak[p] < SMK_PAD_FIRM) {
+            fm1_in.pad_st[p] = 0;
+            fm1_in.pad_base[p] = (uint16_t)raw;
+            return;
+        }
         fm1_in.pad_st[p] = 0x80;
         fm1_in.pad_low[p] = 0;
         smk__padq(p, smk_vel7(smk_curve(p, fm1_in.pad_peak[p])));
@@ -524,9 +544,14 @@ static void smk__analog(uint32_t slot, uint32_t raw)
     } else if (a < 6u) {
         fm1_in.wheel[a - 4u] = (uint16_t)(fm1_in.wheel[a - 4u] + ((int32_t)raw - fm1_in.wheel[a - 4u]) / 4);
     } else if (a == 6u) {
+        int32_t d = (int32_t)raw - fm1_in.ped_ref;
         fm1_in.pedal = (uint16_t)raw;
+        fm1_in.ped_ref = (int16_t)(fm1_in.ped_ref + d / 8);  /* (follows in ~20 ms) */
+        if (d > SMK_PED_JUMP || d < -SMK_PED_JUMP)
+            fm1_in.ped_guard = SMK_PED_FRAMES, fm1_in.fad_guard = SMK_FAD_FRAMES;
     } else {
-        fm1_in.batt = (uint16_t)raw;
+        if (!fm1_in.ped_guard || !fm1_in.batt)               /* (not from a supply that moves) */
+            fm1_in.batt = (uint16_t)raw;
     }
 }
 

@@ -29,6 +29,13 @@ nova e ainda está em teste.
 - Se os timbres não couberem, o site oferece instalar sem o Bluetooth e ganhar 33 KB.
 - A primeira instalação sai do firmware original V15 ou V16 da M-VAVE. O modo controlador e o pendrive são só do SMK-37.
 
+## Versão 1.2.2
+
+Correção da 1.2.1. Vale a pena atualizar o SMK-37 e o MKE-P37; no FM-1 nada muda.
+
+- Pedal de sustain: com alguns pedais, pisar trocava o timbre, mexia nos volumes ou na modulação. O teclado agora ignora por um instante os sensores que o pedal perturba.
+- Pendrive: a leitura podia parar sozinha depois de alguns segundos, como se ele tivesse sido tirado (SMK-37 Pro e Elite). Corrigido.
+
 ## Versão 1.2.1
 
 Correção da 1.2.0. Vale a pena atualizar.

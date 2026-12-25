@@ -1325,6 +1325,8 @@ static int bat_poll(void)
     uint8_t old = bat_lvl;
     if (plat_ms() - bat_ms < 1000u)
         return 0;
+    if (bat_lvl && au.jack && plat_ms() - bat_ms < 60000u)   /* com o pedal pisado a leitura pode mentir (ate 1 minuto) */
+        return 0;
     bat_ms = plat_ms();
     if (!raw || raw >= 1023u) {
         bat_lvl = bat_next = bat_cnt = 0, bat_avg = 0;
@@ -1780,8 +1782,10 @@ static void input_ctrl(uint32_t pads)
     }
     for (i = 0; i < 4; i++) {
         int v = plat_fader(i), d;
-        if (v < 0)
+        if (v < 0) {                         /* o pedal acabou de mexer (plat_fader): o que o fader ler depois vira o repouso */
+            ui.fad[i] = -1;
             continue;
+        }
         if (ui.fad[i] < 0)
             ui.fad[i] = v;
         d = v - ui.fad[i];
@@ -2785,8 +2789,10 @@ static void input_faders(void)               /* os faders no modo dos timbres */
     int i;
     for (i = 0; i < 4; i++) {                /* um fader so age depois de mexido: ligar o teclado nao muda nada */
         int v = plat_fader(i), d, p;
-        if (v < 0)
+        if (v < 0) {                         /* o pedal acabou de mexer (plat_fader): o que o fader ler depois vira o repouso */
+            ui.fad[i] = -1;
             continue;
+        }
         if (ui.fad[i] < 0)
             ui.fad[i] = v;
         d = v - ui.fad[i];

@@ -1335,7 +1335,10 @@ static int usb_msc_rx(void *p, uint32_t n, uint32_t ms)
         irq_restore(f);
         if (!uh.x_live)
             break;
-        if (fm1_ms - uh.rx_ms > ms) {
+        /* Stage 37: signed. The audio interrupt can come between the two reads, with ticks nested in it that move
+         * packets: rx_ms is then newer than the fm1_ms already read, and unsigned the wait looked endless and a good
+         * drive was given up (USB_MSC_GONE) after some seconds of reading */
+        if ((int32_t)(fm1_ms - uh.rx_ms) > (int32_t)ms) {
             f = irq_save();
             uh.x_live = 0;
             irq_restore(f);

@@ -15,7 +15,7 @@
 #define APP_SPLASH                       /* a tela de abertura e nossa (app_splash, app.c) */
 void app_splash(void);
 #ifndef APP_VERSION
-#define APP_VERSION "1.2.1"
+#define APP_VERSION "1.2.2"
 #endif
 #define APP_BLOCK 256u
 #define APP_CANVAS_PX (240u * 92u)

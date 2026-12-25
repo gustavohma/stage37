@@ -8,10 +8,10 @@
   const TIPO = ['Piano calculado', 'FM (DX7)', 'Piano elétrico', 'Cordas', 'Órgão', 'Amostra', 'Sintetizador'];
   /* medido na compilacao de 17/12 (sim/compila.py --medir): o firmware tem 605 KB; o motor basico ocupa 182 KB.
    * O Rhodes e o orgao com Leslie sao pecas opcionais do firmware: so entram (e so gastam) se algum pad usar. */
-  const BANK_MAX = 336 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/elite/basico.bin, com Bluetooth e pendrive: 344.368 B) */
+  const BANK_MAX = 334 * 1024;                 /* o que sobra para os timbres no firmware mais enxuto (fw/elite/basico.bin, com Bluetooth e pendrive: 342.816 B) */
   /* o mesmo no Pro e no Elite sem uma das funcoes, ou sem as duas (fw/<modelo>/sem-.../basico.bin: 383.240, 363.020 e 400.092 B) */
-  const BANK_MAX_SEM = { 'sem-bt': 372 * 1024, 'sem-pen': 352 * 1024, 'sem-os-dois': 388 * 1024 };
-  const BANK_MAX_MKE = 389 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 398.464 B) */
+  const BANK_MAX_SEM = { 'sem-bt': 370 * 1024, 'sem-pen': 351 * 1024, 'sem-os-dois': 387 * 1024 };
+  const BANK_MAX_MKE = 388 * 1024;             /* o mesmo no MKE-P37, que nao tem Bluetooth nem pendrive (fw/mke/basico.bin: 397.424 B) */
   const BANK_MAX_FM1 = 326 * 1024;             /* o mesmo no FM-1, com Bluetooth (fw/fm1/basico.bin: 334.140 B) */
   const BANK_MAX_FM1_SEM = { 'sem-bt': 358 * 1024 };   /* e sem ele (fw/fm1/sem-bt/basico.bin: 367.564 B) */
   const MOTOR = { 2: 150 * 1024, 4: 65 * 1024 };
