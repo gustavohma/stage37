@@ -174,10 +174,11 @@
   /* deixa o alvo e o balao cabendo juntos: o alvo sobe para logo abaixo do topo, e o balao fica embaixo dele */
   function rola() {
     const e = oAlvo(); if (!e || getComputedStyle(e).position === 'fixed' || !balao) return;
-    const r = e.getBoundingClientRect(), topo = document.querySelector('.topo').getBoundingClientRect().height;
+    const r = e.getBoundingClientRect(), cab = document.querySelector('.topo'), topo = Math.max(0, cab.getBoundingClientRect().height + (parseFloat(getComputedStyle(cab).top) || 0));
     const livre = innerHeight - topo - r.height - balao.offsetHeight;
     scrollTo({ top: scrollY + r.top - topo - Math.max(18, livre / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
+  matchMedia('(orientation:landscape)').addEventListener('change', () => setTimeout(rola, 350));   /* virou o celular: o alvo volta para a tela */
   function segue() {
     if (!balao) return;
     quadro = requestAnimationFrame(segue);

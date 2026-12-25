@@ -347,6 +347,30 @@
   #fmtec { min-width:860px; } #fmtec #tecl { height:130px; }
   #fmmapa { margin:6px 0 4px; }
   @media (max-width:640px) { #fmdiz { flex-direction:column; gap:4px; } .qual.grande button { padding:14px; font-size:19px; } }
+  /* ---------------------------------------------------------------- celular e tablet */
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; scroll-padding-top:76px; }
+  #smk, #tecl, #fmp { -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }   /* sem isto o iPhone seleciona texto ao segurar uma tecla */
+  @media (max-width:1000px), (pointer:coarse) { input:not([type=range]):not([type=checkbox]):not([type=file]), select, textarea { font-size:16px !important; } }   /* menor que 16px o iPhone da zoom sozinho */
+  @media (max-width:1000px) {
+    .topo { padding:12px 0 8px; gap:10px 12px; }      /* so a fileira das abas fica presa: o app.js poe o top negativo */
+    .som { order:2; flex:1 1 0; width:auto; min-width:0; }
+    .som button { white-space:nowrap; flex:none; } .som .status { min-width:0; font-size:13px; line-height:1.3; margin:0; }
+    #idioma-troca { order:3; }
+    #abas { order:4; flex:1 0 100%; width:100%; flex-wrap:nowrap; overflow-x:auto; gap:4px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    #abas::-webkit-scrollbar { display:none; }
+    #abas a { flex:none; padding:10px 12px; font-size:16px; }
+    #abas.mais { -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+  }
+  /* o desenho do teclado tem sempre a mesma proporcao: o app.js (encaixa) diminui tudo por igual ate caber na largura da tela */
+  .cabe { width:860px; }
+  .vire { display:none; color:var(--texto); font-size:15px; margin:0 0 10px; }
+  @media (orientation:portrait) and (max-width:640px) { .vire { display:block; } }
+  @media (max-width:640px) {
+    main { padding-left:16px; padding-right:16px; }
+    .som { flex:1 1 calc(100% - 130px); }
+    .heroi .linha .botao.grande { flex:1 1 100%; text-align:center; }
+  }
+  @media (orientation:landscape) and (max-height:500px) { .topo { position:static; } html { scroll-padding-top:6px; } }   /* celular deitado: a altura toda para o teclado */
   body.fm1 .sosmk, body:not(.fm1) .sofm1 { display:none; }   /* o que so vale para o SMK-37 ou para o FM-1 */
 </style>
 </head>
@@ -415,13 +439,14 @@
     <p class="sosmk sub">O banco 2 tem lugar para mais 8 timbres. Ele vem vazio e é opcional: ponha nele o que quiser. A memória é a mesma para os dois bancos. No teclado, aperte <b>KNOB BANK</b> e <b>FADER BANK</b> juntos para trocar de banco.</p><p class="sofm1 sub">As teclas 1 a 8 já vêm com timbre. Da 9 à 16 elas vêm livres: ponha o que quiser. A memória é a mesma para todas.</p>
   </div>
   <div class="sofm1" data-aba="timbres">
-    <p class="arrasta">O painel é largo: arraste para o lado para ver o resto.</p>
+    <p class="vire">Vire o celular de lado para o painel ficar maior.</p>
     <div class="smkrola"><div id="fmp"></div></div>
     <div id="fmdiz" aria-live="polite"><b>Painel do FM-1</b><span>Clique num controle para ver o que ele faz.</span></div>
     <div id="fmacoes" class="linha"></div>
     <p class="fmcabo fica">As teclas do FM-1 não tocam. Quem toca é o teclado ligado nele: use este aqui para ouvir.</p>
     <div class="smkrola"><div id="fmtec"></div></div>
   </div>
+  <p class="vire sosmk">Vire o celular de lado para o teclado ficar maior.</p>
   <div class="smkrola sosmk"><div id="smk">
     <div class="cima">
       <div>
@@ -849,7 +874,7 @@
     <div class="sofm1">
     <h2>Mapa do painel</h2>
     <p class="sub">Em branco, o nome que está escrito no FM-1. Em verde, o que ele faz no Stage 37.</p>
-    <p class="arrasta">O painel é largo: arraste para o lado para ver o resto.</p>
+    <p class="vire">Vire o celular de lado para o painel ficar maior.</p>
     <div class="smkrola"><div id="fmmapa"></div></div>
     <div class="passo"><h3>Como ligar</h3>
     <p class="sub">Ligue a saída MIDI OUT do seu teclado na entrada MIDI IN do FM-1, com o cabo adaptador TRS. Também dá para tocar pelo USB, do computador, ou sem cabo, pelo Bluetooth. O FM-1 obedece às notas, à força do toque, ao pedal sustain, ao pitch bend e à roda de modulação do outro teclado. As teclas do FM-1 não tocam: elas escolhem os timbres.</p>
@@ -1077,11 +1102,11 @@
 <script src="oficial.js?v=1322"></script>
 <script src="motor.js?v=1322"></script>
 <script src="painel_fm1.js?v=5"></script>
-<script src="app.js?v=1402"></script>
-<script src="guia.js?v=12"></script>
+<script src="app.js?v=507b96"></script>
+<script src="guia.js?v=f3e3bc"></script>
 <script src="midisuite.js?v=3"></script>
 <script src="pendrive.js?v=2"></script>
 <script src="video.js?v=1"></script>
-<script src="idioma.js?v=9af6d2"></script>
+<script src="idioma.js?v=f4e8fc"></script>
 </body>
 </html>

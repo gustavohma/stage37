@@ -240,8 +240,9 @@
     addEventListener('keydown', (e) => key(e, true));
     addEventListener('keyup', (e) => key(e, false));
   }
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   /* o iPad se apresenta como Mac */
   function midi() {
-    if (!navigator.requestMIDIAccess) { $('status').textContent = 'Este navegador não fala com teclados MIDI: use o Chrome ou o Edge. Dá para tocar com o mouse.'; return; }
+    if (!navigator.requestMIDIAccess) { $('status').textContent = iOS ? 'No iPhone e no iPad nenhum navegador fala com teclados MIDI. Aqui dá para ouvir, montar os timbres e salvar o arquivo. Para instalar, use um Android ou um computador.' : 'Este navegador não fala com teclados MIDI: use o Chrome ou o Edge. Dá para tocar com o mouse.'; return; }
     navigator.requestMIDIAccess().then((acc) => {
       midiPediu = true;
       const liga = () => {
@@ -1159,11 +1160,37 @@
   $('atuabre').onclick = () => { atuAbre = true; $('f_cfg').click(); };
   /* ---------------------------------------------------------------- abas */
   const ABAS = ['inicio', 'timbres', 'controlador', 'midisuite', 'instalar', 'pendrive', 'manual', 'feedback', 'sobre'];
+  /* celular e tablet: do topo, so a fileira das abas fica presa na tela, e a aba aberta aparece no meio dela */
+  const topoEl = document.querySelector('.topo'), abasEl = $('abas');
+  const abasMais = () => abasEl.classList.toggle('mais', abasEl.scrollLeft + abasEl.clientWidth < abasEl.scrollWidth - 4);
+  function topoCel() {
+    const cel = matchMedia('(max-width:1000px)').matches, on = abasEl.querySelector('a.on');
+    topoEl.style.top = cel ? 6 - abasEl.offsetTop + 'px' : '';
+    if (cel && on) abasEl.scrollLeft = on.offsetLeft - abasEl.offsetLeft - (abasEl.clientWidth - on.offsetWidth) / 2;
+    abasMais();
+  }
+  abasEl.addEventListener('scroll', abasMais, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(topoCel).observe(topoEl);
+  /* os desenhos dos teclados foram feitos para 860px ou mais: em tela menor, encolhem por igual ate caber, sem cortar nem mudar a proporcao */
+  const DES = ['smk', 'fmp', 'fmtec', 'fmmapa'].map($).filter(Boolean);
+  function encaixa() {
+    DES.forEach((e) => { const w = e.parentElement.clientWidth; if (!w) return; const p = w < 860; e.classList.toggle('cabe', p); e.style.zoom = p ? w / 860 : ''; e.parentElement.style.overflowX = p ? 'hidden' : ''; });
+  }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(encaixa); DES.forEach((e) => ro.observe(e.parentElement)); }
+  addEventListener('resize', encaixa); encaixa();
+  /* virou o celular com o desenho na tela: ele continua na tela, agora inteiro */
+  if (window.IntersectionObserver) {
+    const vendo = new Set();
+    const io = new IntersectionObserver((l) => l.forEach((x) => vendo[x.isIntersecting ? 'add' : 'delete'](x.target)));
+    ['smk', 'fmp'].forEach((i) => { if ($(i)) io.observe($(i)); });
+    matchMedia('(orientation:landscape)').addEventListener('change', () => { const e = [...vendo][0]; if (e && innerWidth <= 1000 && !document.querySelector('.gbts')) setTimeout(() => { encaixa(); e.scrollIntoView({ block: 'start' }); }, 250); });
+  }
   function aba() {
     if (FM1() && SOSMK.includes(location.hash.slice(1))) { location.hash = '#timbres'; return; }
     const n = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     document.querySelectorAll('[data-aba]').forEach((e) => e.classList.toggle('fora', !e.dataset.aba.split(' ').includes(n)));
     document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + n));
+    topoCel();
     if ((n === 'timbres' || n === 'controlador') && modoCtl !== (n === 'controlador')) { modoCtl = n === 'controlador'; smk(); if (!modoCtl) tudo(); }
     window.scrollTo(0, 0);
   }
